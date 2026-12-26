@@ -100,9 +100,9 @@ namespace Workshop {
                 }
                 static void PrepareRunner(){
                     string dir=Path.GetDirectoryName(home),game=Place(dir,"game");
-                    const string zipHash="267DC614118ADE7307A99246EAEE01C975920D6EBA5134F08EB2EFDDFF7BCE6D";
                     string zipPath=Place(dir,"vise.zip"),old=Place(dir,"prior.asi");
-                    Require(Setup.Valid(zipPath,zipHash)&&Setup.Valid(old,Setup.PriorWorkshopMenu),"wrong menu fixtures");
+                    var kit=Setup.Valid(zipPath,ViseCatalog.Legacy.ZipHash)?ViseCatalog.Legacy:ViseCatalog.Latest;
+                    Require(Setup.Valid(zipPath,kit.ZipHash)&&Setup.Valid(old,Setup.PriorWorkshopMenu),"wrong menu fixtures");
                     Put(Place(game,Master),"inert");
                     Put(Place(game,"appxmanifest.xml"),"<Package><Identity Version=\"1.0.2.1\"/></Package>");
                     foreach(var pair in new Dictionary<string,long>{{"levels",76155065056L},{"packs",4798213264L},{"data",481544304L}}){
@@ -112,8 +112,13 @@ namespace Workshop {
                     }
                     Folder(root,"plugins");
                     using(var zip=ZipFile.OpenRead(zipPath)){
-                        foreach(var name in new[]{"plugins/vise-vfs.asi","vise_core.dll","xinput1_4.dll","vise-bundle.json"})
-                            zip.GetEntry("VISE-Runner-Bundle-0.9.0-windows-x64/"+name).ExtractToFile(Live(name));
+                        // Preserve the minimal old layout. The modern case also
+                        // exercises the larger VFS and optional menu binaries.
+                        foreach(var name in kit.Modern?HostParts.Files:
+                            new[]{"plugins/vise-vfs.asi","vise_core.dll","xinput1_4.dll","vise-bundle.json"}){
+                            Directory.CreateDirectory(Path.GetDirectoryName(Live(name)));
+                            zip.GetEntry(kit.Root+name.Replace('\\','/')).ExtractToFile(Live(name));
+                        }
                     }
                     Put(Live("vise.ini"),"[vise]");
                     Put(Live("vodka-portable.txt"),"");

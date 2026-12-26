@@ -19,7 +19,7 @@
      </section>
      <section>
        <h3>${icon('folder-open',21)}${t('手动导入','Manual import')}</h3>
-       <p>${t('仅适用于已启用 VISE 0.9.0 流式加载的单机环境和纯模型替换包。独立车的 -offline.zip 不能直接安装，请按上方步骤使用 .oasis。','For model-only replacements in an offline profile with VISE 0.9.0 streaming enabled. You cannot install an -offline.zip directly. Use the .oasis project as described above.')}</p>
+       <p>${t('仅适用于已启用 VISE 流式加载的单机环境和纯模型替换包。独立车的 -offline.zip 不能直接安装，请按上方步骤使用 .oasis。','For model-only replacements in an offline profile with VISE streaming enabled. You cannot install an -offline.zip directly. Use the .oasis project as described above.')}</p>
        <ol>
          <li>${t('在网页版点「检查与生成」→「生成并检查」。选「替换原车」和目标车型，点「生成替换包并检查」→「保存替换包」。','On the web, select Build & check in the toolbar and again in the panel. Choose Replace, pick the stock car, then select Build & check replacement → Save ZIP.')}</li>
          <li>${t('解压 -vise-replace.zip。若含 badges/ 贴图目录，请改用上方的 OASIS 导入。','Extract the -vise-replace.zip file. If it contains a badges/ texture folder, use the OASIS method above.')}</li>

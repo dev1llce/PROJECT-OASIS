@@ -214,7 +214,7 @@ namespace Workshop
             switch(method) {
                 case "app.start":
                     UiReady=Get(a,"ready")=="True";
-                    return new {mode=initial,updates=CheckUpdate!=null&&InstallUpdate!=null,
+                    return new {mode=initial,updates=CheckUpdate!=null&&InstallUpdate!=null,viseVersions=ViseCatalog.Versions,
                         nativeGlb=true,elevated=GlbSelection.Elevated};
                 case "model.read":
                     return model.Read(Get(a,"key"),Number(a,"offset",GlbSelection.Limit),(int)Number(a,"size",Block));

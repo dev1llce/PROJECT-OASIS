@@ -51,7 +51,7 @@
         ${btn('download:kit','制作资料 ZIP','archive','light block')}
         ${btn('download:report','试车诊断记录','file-check','light block')}
         <hr><h3>原生文件</h3>
-        <p>${add?'按 VISE 0.9.0 核对已编译的三档模型和新增定义，输出资源与独立索引。仍需匹配的启动目录和注册。':'按已编译或导入的三档原生模型和已应用的 UV 变更，生成 mods/stream 目录。'}</p>
+        <p>${add?'按 VISE 要求核对已编译的三档模型和新增定义，输出资源与独立索引。仍需匹配的启动目录和注册。':'按已编译或导入的三档原生模型和已应用的 UV 变更，生成 mods/stream 目录。'}</p>
         ${btn('check-package','预检并生成'+(add?'新增暂存包':'替换模型包'),'package','primary block')}
         ${hint('导出 ZIP 只保存文件。GLB 几何改动需要重新编译。独立贴图、额外组件和本机操控表未合入原生包。','warn')}`;
       right.innerHTML=identity(p)+`<hr><h3>交付范围</h3>${kv('源模型修改',Object.keys(p.edits).length+' 个部件')}

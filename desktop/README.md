@@ -1,10 +1,10 @@
-# PROJECT OASIS 1.1.1 · Windows x64
+# PROJECT OASIS 1.1.2 · Windows x64
 
 [中英图文指南](https://zzxtion.github.io/PROJECT-OASIS/guide/) · [网页版工坊](https://zzxtion.github.io/PROJECT-OASIS/vehicles/) · [Windows 下载](https://github.com/zzXTion/PROJECT-OASIS/releases/latest/download/PROJECT-OASIS-Windows-x64.zip) · [更新公告](https://github.com/zzXTion/PROJECT-OASIS/releases/latest) · [English](README-en.md)
 
 ## 安装和升级
 
-完整解压到可写入的文件夹，保留所有附带文件，运行 `PROJECT OASIS.exe`。需要 .NET Framework 4.8 和 [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。Windows 程序未签名。可以在发布页下载 [SHA256SUMS.txt](https://github.com/zzXTion/PROJECT-OASIS/releases/download/v1.1.1/SHA256SUMS.txt) 核对压缩包，并在 `00-START-HERE.txt` 查看程序校验值。
+完整解压到可写入的文件夹，保留所有附带文件，运行 `PROJECT OASIS.exe`。需要 .NET Framework 4.8 和 [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)。Windows 程序未签名。可以在发布页下载 [SHA256SUMS.txt](https://github.com/zzXTion/PROJECT-OASIS/releases/download/v1.1.2/SHA256SUMS.txt) 核对压缩包，并在 `00-START-HERE.txt` 查看程序校验值。
 
 从 1.0.3 或 1.1.0 升级时，先保存作品，退出游戏和启动器，再回到工坊首页，选择「查看公告 → 检查更新 → 一键更新」。软件会验证更新清单的签名和安装包的校验值，再重启工坊。手动更新请将整个新包解压到新文件夹。网页版没有桌面安装功能。
 
@@ -85,7 +85,11 @@ Windows 版选好原车声浪后，点「试听原车」即可试听本机 1.0.2
 
 ### 使用已有 VISE
 
-如有多个匹配项，请先按路径选择平时一起使用的启动器、VISE 和游戏目录。未识别时，点「使用已有 VISE」，选择含 vise_core.dll 和 plugins\vise-vfs.asi 的目录。安装普通模型替换包只需启用 VISE 0.9.0 的流式加载，无需指定启动器。独立新增和原色贴图还需完整的 1.0.2.1 游戏目录。
+工坊内置 VISE 0.9.0 和 1.0.1 的兼容记录。原有车库继续使用原版本。新建副本沿用已识别的版本，空白环境默认使用 1.0.1。不同版本请使用各自的运行目录，不要单独替换贴图插件。1.0.1 使用原色贴图时，请确认 `vise.ini` 中的 `enable_plugin_watch` 没有开启。
+
+桌面版启动时每天最多检查一次 GitHub 签名兼容清单，验证后的新增记录在下次启动生效。离线时继续使用本地记录。清单更新不会升级 VISE、迁移车库或重新安装车辆。
+
+如有多个匹配项，请先按路径选择平时一起使用的启动器、VISE 和游戏目录。未识别时，点「使用已有 VISE」，选择含 vise_core.dll 和 plugins\vise-vfs.asi 的目录。安装普通模型替换包只需启用 VISE 0.9.0 或 1.0.1 的流式加载，无需指定启动器。独立新增和原色贴图还需完整的 1.0.2.1 游戏目录。
 
 LARP 可识别主目录或 bin 下的 LARP Launcher.exe、LarpLauncher.exe 和 larp-launcher.exe。VISE 通常与 larp.exe 同在 bin 目录。工坊会读取 game-dir.txt 中的游戏路径。若路径缺失或已失效，请手动选择游戏目录。
 
@@ -97,7 +101,7 @@ AmericasLauncher 可识别常规配置、便携配置和 LinkedRunners 中关联
 
 ### 配置独立车库（可选）
 
-已有独立车库可以继续使用。若需新建，请关闭启动器并核对运行程序和游戏路径。工坊可在副本中补齐游戏设置及已核验的 VISE 0.9.0 组件。可选装 Direct3D 12，也可复制已识别的存档和预热缓存。运行程序支持原生模组时，还可选装 ViceHook 和工坊 F4 菜单。
+已有独立车库可以继续使用。若需新建，请关闭启动器并核对运行程序和游戏路径。工坊可在副本中补齐游戏设置及对应版本的 VISE 组件。可选装 Direct3D 12，也可复制已识别的存档和预热缓存。运行程序支持原生模组时，还可选装 ViceHook 和工坊 F4 菜单。
 
 工坊能验证匹配关系时，可将便携启动器一并复制。其他情况请在启动器中关联副本 bin 目录下的运行程序，并核对它实际使用的数据和缓存目录。副本有匹配的游戏资源、工坊菜单且已关联启动器时，可使用自定义录音和运行时观察。从车库打开启动器，自行点击 Play，保持工坊运行。若已安装工坊菜单，进游戏按 F4 或自定义快捷键检查「新增载具」。
 

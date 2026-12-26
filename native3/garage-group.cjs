@@ -92,7 +92,10 @@ function checkRunner(runner,game,textured){
     path.basename(path.dirname(runner)).toLowerCase()==='drives'&&/\.vi$/i.test(runner),'Expected the saved garage');
   const saved=json(path.join(home,'workshop-profile-v1.json')),p=json(path.join(runner,'launcher-config.json')).paths;
   const v=json(path.join(runner,'vise-bundle.json'));
-  assert(v.version==='0.9.0'&&v.target_build==='1.0.2.1'&&json(path.join(runner,'workshop-profile.json')).version===1);
+  assert(vise.supportsOffline(v.version,v.target_build),'Unsupported VISE or game version');
+  // Only older 0.9.0 profiles can omit the platform.
+  assert((v.version==='0.9.0'&&!Object.hasOwn(v,'platform'))||v.platform==='windows-x64','Unsupported VISE platform');
+  assert(json(path.join(runner,'workshop-profile.json')).version===1);
   assert(same(saved.runner,runner)&&same(saved.game,game)&&same(p.gameDir,game)&&
     same(p.modsDir,path.join(runner,'mods'))&&same(p.dataDir,saved.data)&&same(p.cacheDir,saved.cache),
     'Garage profile or active launcher paths have changed');
@@ -262,4 +265,4 @@ async function run(args){
 if(require.main===module)run(process.argv.slice(2)).then(r=>console.log(JSON.stringify(r))).catch(e=>{
   console.error(e.message);process.exitCode=1;
 });
-module.exports={run,mergeCatalog,mergeMenu,checkStream,checkTextureIndex,checkStandalone,destination,loadJob,previousAliases};
+module.exports={run,mergeCatalog,mergeMenu,checkStream,checkTextureIndex,checkStandalone,checkRunner,destination,loadJob,previousAliases};

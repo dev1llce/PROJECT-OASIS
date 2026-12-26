@@ -38,6 +38,11 @@ tests/*
 !tests/liner-lamp-remap.test.cjs
 !tests/check-door-rig.cjs
 !tests/menu-upgrade-115.test.cjs
+!tests/vise-versions.test.cjs
+!tests/vise-compatibility.test.cjs
+!tests/ViseCompatibility.cs
+!tests/TexturePaths.cs
+!tests/texture-paths.test.cjs
 !tests/lamp-evidence-117.test.cjs
 !tests/lamp-recognition-117.test.cjs
 !tests/exhaust-117.test.cjs

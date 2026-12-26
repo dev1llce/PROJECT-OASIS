@@ -41,7 +41,7 @@
     const entries={'recipe.json':json(p),'handling-plan.json':json(plan)};
     if(c.model)entries['vehicle.glb']=new Uint8Array((await V.api.get('exporter','source').build(c)).bytes);
     const required=V.api.get('route',p.route).required(p.id);
-    entries['说明.txt']=instructions(['此包是制作资料，不能直接安装。','目标环境 VISE 0.9.0','需要另行准备的原生资源',...required,
+    entries['说明.txt']=instructions(['此包是制作资料，不能直接安装。','目标环境 VISE','需要另行准备的原生资源',...required,
       'GLB 和操控方案尚未编译到原生文件。不得用清单覆盖已有配置。'].join('\r\n'));
     if(p.route==='addon'){
       entries['draft/addons.tsv']=text(V.vise.indexLine(p.id,p.name)+'\n');
@@ -107,7 +107,7 @@
     }
     if(p.sound)await V.engineSound.write(p,entries,manifest);
     entries['workshop.json']=json(manifest);
-    entries['说明.txt']=instructions([add?'新增车型 · 原生资源暂存包':'替换车型 · VISE 0.9.0 模型覆盖包',
+    entries['说明.txt']=instructions([add?'新增车型 · 原生资源暂存包':'替换车型 · VISE 模型覆盖包',
       add?'此包未生成本机启动目录和原车关联。需匹配的宿主完成启动准备与注册。不要直接覆盖全局索引。':
       manifest.sharedBeams?'请用新版 Windows 工坊安装到独立试车配置。单独复制模型会缺少远景投射。':
       badges.length||lamps?'请使用 Windows 版 PROJECT OASIS 0.10.2 或更新版本安装完整车辆包，单独复制三个模型文件将缺少附加资源。':'关闭游戏，使用已启用 vise-vfs 的独立测试目录。检查同名冲突后，按目录放入 mods/stream。停用时移出本包的专属子目录。',

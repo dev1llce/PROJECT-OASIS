@@ -1,6 +1,6 @@
 (() => {
   const V=globalThis.VW, {register}=V.api;
-  register('runtime',{api:1,id:'vise',label:'VISE 0.9.0',inspect:a=>V.vise.inspect(a),logs:a=>V.vise.logs(a)});
+  register('runtime',{api:1,id:'vise',label:'VISE',inspect:a=>V.vise.inspect(a),logs:a=>V.vise.logs(a)});
   register('importer',{api:1,id:'glb',label:'GLB 2.0',read:b=>V.model.parse(b)});
   register('importer',{api:1,id:'zft',label:'原生 ZFT',read:(buffer,level=0)=>{
     const report=V.native.preview(buffer,{level});

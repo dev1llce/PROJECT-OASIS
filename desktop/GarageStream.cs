@@ -17,13 +17,16 @@ namespace Workshop {
         internal string Root="";
         internal string ModsRoot="", PluginRoot="", BundleVersion="", AddonIssue="";
         internal bool HasMenu, HasTextures;
+        internal ViseRelease Release;
+        internal bool PluginWatch;
         internal readonly bool Direct;
         internal string Problem="";
         internal int MaxFiles=65536;
         internal bool StreamReady {get{return Problem.Length==0;}}
         internal bool Ready {get{return StreamReady && !Fixed;}}
         internal string Message {get{return Fixed?"原配置有固定校验清单。请使用独立试车配置安装车辆。":
-            !StreamReady?Problem:Direct?"VISE 流式目录已核对，加载结果需在游戏中确认。":"VISE 0.9.0 流式覆盖配置已核对。";}}
+            !StreamReady?Problem:Direct?"VISE 流式目录已核对，加载结果需在游戏中确认。":
+            Profile.LocalText("VISE 流式覆盖配置已核对。","VISE stream settings checked.");}}
         internal bool Fixed;
 
         internal static bool Running(string root="") {
@@ -81,7 +84,7 @@ namespace Workshop {
                     GarageNames.Require(line.IndexOf(']')==line.Length-1,error);
                     string key=line.Substring(1,line.Length-2).Trim(space).ToLowerInvariant();
                     current=key==section;
-                    GarageNames.Require(vfs||current||key=="luau"||key=="dev_bridge",error);
+                    GarageNames.Require(vfs||current||key=="luau"||key=="dev_bridge"||line=="[tracer]",error);
                     continue;
                 }
                 if(!current || line=="")continue;
@@ -131,7 +134,9 @@ namespace Workshop {
             try {
                 GarageFile.Safe(path);
                 Fixed=Directory.EnumerateFiles(path,"native*.json").Any();
-                var plugins=Setting(Ini(Path.Combine(path,"vise.ini"),"vise"),"plugins_dir","plugins");
+                var core=Ini(Path.Combine(path,"vise.ini"),"vise");
+                var plugins=Setting(core,"plugins_dir","plugins");
+                PluginWatch=new[]{"true","1","yes","on"}.Contains(Setting(core,"enable_plugin_watch","false"),StringComparer.OrdinalIgnoreCase);
                 var plugin=Path.GetFullPath(Path.Combine(path,plugins)).TrimEnd('\\');
                 GarageNames.Require(plugin.StartsWith(path+"\\",StringComparison.OrdinalIgnoreCase),"VISE 插件目录在启动器外。");
                 GarageFile.Safe(plugin);
@@ -178,12 +183,25 @@ namespace Workshop {
                 }
                 // A host may load VISE itself, with no proxy or bundle manifest.
                 // A present manifest, even an invalid one, is authoritative.
-                if(direct && !File.Exists(manifest) && !Directory.Exists(manifest))return;
-                var bundle=GarageFile.Json.Deserialize<Dictionary<string,object>>(
-                    GarageFile.Read(manifest,128*1024));
-                BundleVersion=GarageFile.Get(bundle,"version");
-                if(BundleVersion!="0.9.0" || GarageFile.Get(bundle,"target_build")!="1.0.2.1")
-                    Problem="此版本仅核对过 VISE 0.9.0 和游戏 1.0.2.1。";
+                if(direct && !File.Exists(manifest) && !Directory.Exists(manifest)){
+                    Release=ViseCatalog.Detect(path);
+                    // Older selections include an empty version in the saved
+                    // layout digest. Never invalidate them just by upgrading OASIS.
+                    if(Release==null)return;
+                }else{
+                    var bundle=GarageFile.Json.Deserialize<Dictionary<string,object>>(GarageFile.Read(manifest,128*1024));
+                    BundleVersion=GarageFile.Get(bundle,"version");
+                    Release=ViseCatalog.FromManifest(bundle);
+                    if(Release==null){
+                        Problem=Profile.LocalText("VISE 清单版本、平台或游戏版本不受支持。","Unsupported VISE version, platform or game build.");
+                        return;
+                    }
+                }
+                if(!ViseCatalog.StreamComponent(Release,Path.Combine(path,"vise_core.dll"),"vise_core.dll")||
+                    !ViseCatalog.StreamComponent(Release,Path.Combine(plugin,"vise-vfs.asi"),"plugins/vise-vfs.asi")||
+                    (!direct&&!ViseCatalog.StreamComponent(Release,Path.Combine(path,"xinput1_4.dll"),"xinput1_4.dll")))
+                    Problem=Profile.LocalText("VISE 核心、流式插件或入口组件与版本不匹配，已保留原配置。",
+                        "VISE core, streaming plugin or proxy does not match this version. Existing files were kept.");
             } catch(Exception e) { Problem="无法确认流式安装配置。"+e.Message; }
         }
         internal string Destination(string id){return Path.Combine(Root,"VIWorkshop_"+GarageNames.Valid(id));}

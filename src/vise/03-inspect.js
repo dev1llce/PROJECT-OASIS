@@ -1,7 +1,11 @@
 // Single-vehicle package preflight. Does not write to the host or invoke any file.
 (() => {
   "use strict";
-  const vise = globalThis.VW.vise;
+  const V = globalThis.VW, vise = V.vise;
+  // Offline tools never consult an imported bundle, project or log for the allowlist.
+  const builtIn = Object.freeze(["0.9.0", "1.0.1"]);
+  const game = "1.0.2.1";
+  const supportsOffline = (version, build) => builtIn.includes(version) && build === game;
 
   async function utf8(file) {
     if (file.size > 2 * 1024 * 1024) throw new Error("配置文件超过 2 MiB，未读取。");
@@ -21,12 +25,16 @@
   }
 
   function versionCheck(version, build) {
-    const supported = version === "0.9.0" && build === "1.0.2.1";
+    const versions = V.desktop?.available && V.desktop.viseVersions || builtIn;
+    const known = versions.includes(version);
+    const supported = known && build === game;
+    const mismatch = version && !known || build && build !== game;
+    const list = versions.join(" / ");
     return {
-      level:supported ? "pass" : (version && version!=="0.9.0") || (build && build!=="1.0.2.1") ? "error" : "info",
+      level:supported ? "pass" : mismatch ? "error" : "info",
       title:"运行版本",
       detail:"VISE " + (version || "未识别") + " · 游戏 " + (build || "未识别") +
-        (supported ? "。仍需核实启动器和插件支持。" : "。本版对照 VISE 0.9.0 与游戏 1.0.2.1，其他组合尚未验证。")
+        (supported ? "。仍需核实启动器和插件支持。" : "。预检支持 VISE " + list + "。游戏版本需为 " + game + "。")
     };
   }
 
@@ -138,6 +146,9 @@
     }
     await read("vise-bundle.json",text=>{
       const bundle = JSON.parse(text);
+      if (typeof bundle?.version !== "string" || !bundle.version ||
+          typeof bundle.target_build !== "string" || !bundle.target_build)
+        throw new Error("VISE 清单缺少有效的版本或游戏版本。");
       checks.push(versionCheck(bundle.version,bundle.target_build));
       if (bundle.platform !== "windows-x64") add("error","平台不匹配","此流程只验证 Windows x64 版。");
     });
@@ -145,5 +156,5 @@
       : "还需检查目标槽位冲突、独立贴图和原车恢复，在游戏内核实外观。") + "本次没有安装或改写文件。");
     return finish();
   }
-  Object.assign(vise,{ inspect, versionCheck });
+  Object.assign(vise,{ inspect, versionCheck, supportsOffline });
 })();

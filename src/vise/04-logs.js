@@ -63,13 +63,14 @@
     const absent = new RegExp("(?:^|[^a-z0-9_])" + id + " missing from native registry","i");
     const spawn = new RegExp("Spawned(?: & entered)? (?:[a-z0-9_'-]+ )*" + id + "(?:[.! ]|$)","i");
     let version, build, registration, generated = 0, entered = 0, repairs = 0;
-    let textureFailure = false;
+    let textureFailure = false, poolNotRead = false;
     const models = new Set(targets.map(file=>file.slice(0,-4)));
     const {first,textures} = textureDirectory(rows,models)||{}, expanded = new Set();
     for (const [i,row] of rows.entries()) {
       if (row.length > 8192) continue;
-      const ver = row.match(/vise_core bootstrap started; version=([\d.]+)/i);
-      const game = row.match(/(?:matched target image: build='|Xbox Series )([\d.]+)/i);
+      // Match the complete token. A preview suffix must not pass as a released build.
+      const ver = row.match(/vise_core bootstrap started; version=([^;\s]+)/i);
+      const game = row.match(/(?:matched target image: build='|Xbox Series )(\d[^'\s;,)\]]*)/i);
       if (ver) version = ver[1];
       if (game) build = game[1];
       const stream = row.match(/\[stream:([a-z_]+)\]\s+(?:.+[\\/])?([a-z0-9_]+\.zft)(?=\s|$)/i);
@@ -94,6 +95,14 @@
         else if (i>first && +dep[3]) expanded.add(dep[2].toLowerCase());
       }
       if (!textures) continue;
+      // A periodic status before spawning is inconclusive. Only report the
+      // vehicle pool after this model has expanded, and let later reads win.
+      if (expanded.size && /\[vise-textures\]\s+status:/i.test(row)) {
+        const pool = row.match(/\[data[\\/]ttdb[\\/]vehicles[\\/]ttdb_vehicles\.ttpf:\s*([^\]]+)\]/i);
+        if (pool) poolNotRead = /^index not read yet, table NOT swapped, 0 reads$/i.test(pool[1]);
+      }
+      if (/\[vise-textures\]\s+swapped the chunk table of data[\\/]ttdb[\\/]vehicles[\\/]ttdb_vehicles\.ttpf/i.test(row))
+        poolNotRead = false;
       const read = row.match(/\[vise-textures\]\s+read ([A-F0-9]{16}): bytes (\d+)-(\d+) of its data/i);
       const info = row.match(/\[vise-textures\]\s+adding ([A-F0-9]{16}) \(texture \d+\) from (?:VI-Workshop[\\/])?([A-F0-9]{16})\.dgtex: (\d+) bytes/i);
       if (info) {
@@ -129,6 +138,8 @@
     if (repairs) add("info","维修记录","本局有 " + repairs + " 次菜单维修，车辆归属和零件显示情况需人工确认。");
     if (textureFailure) add("error","贴图依赖不符","检查各档材质和贴图目录，再单独生成该车。");
     if (textures) {
+      if (poolNotRead && [...textures.values()].every(t=>t.size && !t.ranges.length))
+        add("warn","车辆贴图池未切换","两张贴图已登记，但插件报告车辆贴图池读取为零。请核对运行目录和贴图插件，完全退出后重新启动。");
       const complete = [...textures.values()].filter(t=>t.size && coverage(t.ranges) === t.size).length;
       add(complete === 2 && expanded.size === 3 && !textureFailure ? "pass" : "warn","独立贴图",
         complete + "/2 张有完整读取记录，" + expanded.size + "/3 档有依赖展开记录。缓存可能减少读取。请目测图案、颜色和位置。");

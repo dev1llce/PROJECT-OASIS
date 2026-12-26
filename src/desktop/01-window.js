@@ -113,7 +113,10 @@
      fail(Error(t('请拖入 GLB 和贴图、车辆文件夹，或一个 .viCAR、.zip 车辆包。','Drop a GLB with its textures, a vehicle folder or one .viCAR or .zip package.')));
    },true);
    work(async()=>{
-     const {mode,updates,nativeGlb,elevated}=await D.call('app.start',{ready:!!$('#os-bulletin')});
+     const {mode,updates,nativeGlb,elevated,viseVersions}=await D.call('app.start',{ready:!!$('#os-bulletin')});
+     // The host verifies the catalog before app.start. Use one snapshot until restart.
+     if(Array.isArray(viseVersions)&&viseVersions.length&&viseVersions.every(v=>typeof v==='string'&&/^\d+\.\d+\.\d+$/.test(v)))
+       Object.defineProperty(D,'viseVersions',{value:Object.freeze([...new Set(viseVersions)])});
      D.nativeGlb=nativeGlb===true;
      D.elevated=elevated===true;
      if(D.nativeGlb&&D.elevated){

@@ -48,7 +48,7 @@
         <div class="viewport-bottom"><div id="view-stats"></div><span>拖动旋转　滚轮缩放　右键平移</span></div>
       </section>
       <aside id="inspector"></aside>
-     </main><footer class="status"><span>${icon(V.api.get('route',p.route).icon,14)}${V.api.get('route',p.route).label}</span><span id="identifier"></span><span class="push"></span><span>${desktop?'Windows 版　·　本地编辑':'VISE 0.9.0　·　离线编辑'}</span></footer>`;
+     </main><footer class="status"><span>${icon(V.api.get('route',p.route).icon,14)}${V.api.get('route',p.route).label}</span><span id="identifier"></span><span class="push"></span><span>${desktop?'Windows 版　·　本地编辑':'VISE　·　离线编辑'}</span></footer>`;
    try {ctx.viewer=V.viewer.create($('#scene'),id=>ctx.select(id,true))}
    catch(e){console.warn(e);ctx.viewer=null}
  }

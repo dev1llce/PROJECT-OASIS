@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {ArrowUpRight,Mouse,Play,LockKeyhole,Info,UsersRound,X,Copy,Check,RotateCcw,Pause,Move,Monitor,House,ArrowRight,Book} from './pixels.jsx'
 import {createExperience} from './engine.js'
 import {LanguagePicker,useLanguage} from './Language.jsx'
-import {github,workshopUrl,guideUrl,fluxer} from './links.js'
+import {github,workshopUrl,guideUrl,fluxer,windowsZip} from './links.js'
 import './loader.css'
 
 const workshop=workshopUrl(location.href)
@@ -93,10 +93,13 @@ function GitHub(){
 }
 function ShopLinks({phone}){
   const {t}=useLanguage()
-  return <div className="buttons">
-    {phone?<CopyButton text={workshop}>{t.copyLink}</CopyButton>:<a href={workshop} className="control orange" target="_blank" rel="noopener">{t.editor} <ArrowUpRight/></a>}
-    <GitHub/>
-  </div>
+  return <>
+    <div className="buttons">
+      {phone?<CopyButton text={workshop}>{t.copyLink}</CopyButton>:<a href={workshop} className="control orange" target="_blank" rel="noopener">{t.editor} <ArrowUpRight/></a>}
+      <GitHub/>
+    </div>
+    {!phone&&<a className="winDownload" href={windowsZip}><Monitor/>{t.download} ↓</a>}
+  </>
 }
 function Popup({kind,close,go,phone}){
   const {t}=useLanguage()

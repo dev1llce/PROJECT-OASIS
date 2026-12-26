@@ -25,6 +25,6 @@
     return r;
   }
   VW.api=Object.freeze({register,all,get,version:1});
-  VW.version='1.1.1';
+  VW.version='1.1.2';
   VW.guideRevision=8;
 })();

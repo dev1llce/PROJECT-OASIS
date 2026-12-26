@@ -9,12 +9,12 @@ namespace Workshop {
     internal static partial class Profile {
         // Only the supplemental VISE and Direct3D components come from
         // packages. A local runner and explicit trial choices are required.
-        static void FreshPackage(string home,string key,Action<ZipArchive> extract) {
-            string path=Setup.PackagePath(home,key);
+        static void FreshPackage(string home,string key,Action<ZipArchive> extract,ViseRelease release=null) {
+            string path=Setup.PackagePath(home,key,release);
             using(var file=File.OpenRead(path)){
                 // Check the cache again with replacement and writes excluded
                 // for the entire lifetime of this archive.
-                Require(Same.Equals(path,Setup.PackagePath(home,key)),"下载文件已变更，请重试。");
+                Require(Same.Equals(path,Setup.PackagePath(home,key,release)),"下载文件已变更，请重试。");
                 using(var zip=new ZipArchive(file,ZipArchiveMode.Read))extract(zip);
             }
         }
@@ -46,6 +46,8 @@ namespace Workshop {
                 && (!inheritWarm || import.hasWarm),"试车配置已变更，请重新检测。");
             var progress=save=="garage"?import.garage:save=="inherit"?import.source:null;
             d=current;
+            var release=ManagedVise(d.pair.runner);
+            Require(release.Version==import.viseVersion,ReviewVise);
             Require(!TrialBusy(),"请先退出游戏并关闭启动器，再创建独立试车环境。");
             var runner=Plan(d,inheritSave:false,runnerOnly:true);
             if(!import.needD3D){
@@ -81,14 +83,14 @@ namespace Workshop {
                 });
                 Require(Setup.LocalD3D(stage),"试车组件回读失败，请检查磁盘空间。");
                 FreshPackage(home,"vise",zip=>{
-                    const string root="VISE-Runner-Bundle-0.9.0-windows-x64/";
-                    // ViceHook and the F4 menu are owned by Setup.Install.
-                    foreach(string name in new[]{"vise_core.dll","xinput1_4.dll","vise-bundle.json",
-                        "plugins/vise-vfs.asi","plugins/vise-textures.asi",
-                        "profiles/1.0.2.1.json","profiles/natives.1.0.2.1.json",
-                        "licenses/VISE.txt","licenses/vicehook.txt","licenses/Luau.txt"})
-                        FreshEntry(zip,root+name,stage,name.Replace('/','\\'),created);
-                });
+                    // Setup.Install owns ViceHook and the F4 menu on this path.
+                    foreach(var file in HostParts.Vise(release)){
+                        if(Same.Equals(file.Key,@"plugins\vise-menu.asi"))continue;
+                        FreshEntry(zip,release.Root+file.Key.Replace('\\','/'),stage,file.Key,created);
+                        Require(Setup.Valid(Join(stage,file.Key),file.Value),
+                            LocalText("试车组件校验失败。","Component verification failed for ")+file.Key);
+                    }
+                },release);
                 created.AddRange(new[]{Config,"vodka-portable.txt","vise.ini","vise-vfs.ini","workshop-profile.json","bindings.ini",Join("data",Prefs.Ini)});
                 current=Scan(d.pair.game,d.pair.runner);
                 Require(!TrialBusy() && Setup.CanPrepare(current) && Unchanged(d,current) &&
@@ -101,11 +103,12 @@ namespace Workshop {
                     Same.Equals(import.config,ConfigPath(d.pair.runner)) &&
                     ProgressMatches(progress,save=="garage"?import.garageFiles:import.sourceFiles,Join(stage,"data")),
                     "存档或配置刚刚发生变化，请重新检测并确认。");
-                Require(Required.All(name=>Has(stage,name)) && Has(stage,@"plugins\vise-textures.asi") &&
+                Require(Required.All(name=>Has(stage,name)) && ManagedVise(d.pair.runner).Version==release.Version &&
+                    HostParts.Complete(stage,release) &&
                     Local(target)!="" && !TrialBusy(),"试车环境或运行状态已变更，请关闭游戏和启动器后重新检测。");
                 Directory.Move(stage,target);
                 var result=Scan(d.pair.game,target);
-                Require(result.ready && result.isolated && result.portable && !result.locked &&
+                Require(result.ready && result.isolated && result.portable && !result.locked && result.viseVersion==release.Version &&
                     SameBuild(result,d) && result.save==(progress==null?DateTime.MinValue:progress.save) &&
                     (d.canBootstrap?InitialTrial(result,d):Unchanged(d,PreferenceSource(home,result))) &&
                     Same.Equals(result.data,Join(target,"data")) && Same.Equals(result.cache,Join(target,"cache")),

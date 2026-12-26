@@ -435,6 +435,7 @@
 制作资料	Build files
 试车诊断记录	Test drive diagnostics
 核对已编译的三档模型和新增定义	Check the three tiers and add-on definition
+按 VISE 要求核对已编译的三档模型和新增定义，输出资源与独立索引。仍需匹配的启动目录和注册。	Check all three model tiers and the add-on definition against VISE requirements, then export the resources and a separate index. The correct startup path and registration are still required.
 输出资源与独立索引	Export assets and a separate index
 仍需匹配的启动目录和注册	Matching startup catalog and registration still required
 按已编译或导入的三档原生模型和已应用的	Use the three built or imported model tiers and applied
@@ -468,3 +469,5 @@
 请选择可独立新增的参考车	Select a supported add-on donor
 发现未通过项	Some checks failed
 请先核对原生文件	Check the game files first
+车辆贴图池未切换	Vehicle texture pool not switched
+两张贴图已登记，但插件报告车辆贴图池读取为零。请核对运行目录和贴图插件，完全退出后重新启动。	Both textures were registered, but the plugin reported zero vehicle texture pool reads. Check the runtime folder and texture plugin, then quit fully and restart.

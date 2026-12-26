@@ -831,7 +831,6 @@ F4 · 该编号未识别为载具	F4 · ID not recognized as a vehicle
 新增车辆流式注册当前仅支持 VODKA 0.7.7。	Streaming registration for add-on vehicles currently requires VODKA 0.7.7.
 新增车需要 1.0.2.1 的原车目录。	Add-on vehicles require the stock 1.0.2.1 vehicle catalog.
 替换目标不在当前版本的 327 辆原车目录里。	The replacement target is missing from this version’s catalog of 327 stock vehicles.
-VISE 0.9.0 流式覆盖配置已核对。	VISE 0.9.0 streaming overrides verified.
 VISE 配置目录不明确。	Ambiguous VISE configuration folder.
 工坊仅管理当前启动器下的独立 MOD 目录。	PROJECT OASIS manages only the separate mod folder under this launcher.
 VISE 插件目录在启动器外。	The VISE plugin folder is outside the launcher directory.
@@ -839,7 +838,6 @@ VISE 插件目录在启动器外。	The VISE plugin folder is outside the launch
 VISE 流式文件数限制无效。	Invalid VISE streaming file limit.
 VISE 流式覆盖已关闭，请先在启动器启用。	Streaming overrides are disabled in VISE. Enable them in the launcher first.
 ，请检查 VISE 安装。	. Check the VISE installation.
-此版本仅核对过 VISE 0.9.0 和游戏 1.0.2.1。	This version was tested only with VISE 0.9.0 and game version 1.0.2.1.
 已有 MOD 占用同一资源，无法同时加载。	Another mod uses the same asset. They cannot load together.
 流式资源数量可能超过 VISE 限制。	The number of streaming assets may exceed the VISE limit.
 新车菜单最多容纳 256 个项目。	The add-on menu supports up to 256 entries.
@@ -849,7 +847,6 @@ VISE 流式覆盖已关闭，请先在启动器启用。	Streaming overrides are
 无法读取启动器设置或 VISE 清单。	Could not read the launcher settings or VISE manifest.
 需要 1.0.2.1 和匹配的 levels、packs、data 资源。	Requires game version 1.0.2.1 and matching levels, packs and data assets.
 请选择包含 VODKA 启动器和运行程序的目录。	Select the folder containing the VODKA launcher and runtime.
-未找到匹配的 VISE 0.9.0 和流式加载组件。	Could not find matching VISE 0.9.0 and streaming modules.
 选择含 levels.rpf 的 GTA6 游戏目录	Select the GTA6 game folder containing levels.rpf
 选择含 vodka-launcher.exe 的启动器目录	Select the launcher folder containing vodka-launcher.exe
 请先选定 1.0.2.1 的完整游戏目录。	Select the complete game folder for version 1.0.2.1 first.
@@ -859,7 +856,6 @@ VISE 流式覆盖已关闭，请先在启动器启用。	Streaming overrides are
 试车目录过长或包含链接，无法安全写入 F4 菜单。	Cannot write the F4 menu safely. The test folder path is too long or contains links.
 VODKA 0.7.7 着色器文件不完整。	VODKA 0.7.7 shader files are incomplete.
 VODKA 便携版启动配置缺失。	Launch settings for portable VODKA are missing.
-请先选定已配置的 VODKA 便携版与 VISE 0.9.0。	Select a configured portable VODKA installation and VISE 0.9.0 first.
 运行时文件异常或磁盘空间不足，请预留至少 1 GB 空间。	Invalid runtime files or insufficient space. Allow at least 1 GB of free disk space.
 请先保存与游戏目录匹配的 VODKA 配置，再打开启动器。	Save the VODKA profile matching the game folder before opening the launcher.
 未能打开 VODKA 启动器。	Could not open the VODKA launcher.
@@ -878,7 +874,6 @@ bindings.ini 含有无法确认的键位格式，未复制。	Unrecognized key b
 请选择本机已有的 VODKA 0.7.7 配置。	Select an existing VODKA 0.7.7 profile on this PC.
 请选择与游戏目录匹配的本机 VODKA 配置。	Select a local VODKA profile matching the game folder.
 独立试车需要 Microsoft Agility SDK 1.620.2。	A separate test profile requires Microsoft Agility SDK 1.620.2.
-需要 0.9.0 的流式与贴图组件。使用启动器配置，勿直接覆盖已有模组。	Requires streaming and texture modules from version 0.9.0. Use the launcher to configure them and keep existing mods intact.
 按 F4 打开「新增载具」，列表随启用车辆更新。	Press F4 to open Add-on vehicles. The list updates as you enable vehicles.
 内置中文菜单和已核验的 ViceHook，可离线安装。	Install the built-in bilingual menu and verified ViceHook offline.
 0.9.1 已核验。	Version 0.9.1 verified.

@@ -23,7 +23,8 @@ namespace Workshop {
                 Require(root!="" && Directory.Exists(root),"请选择含 vise_core.dll 的 VISE 根目录。");
                 var stream=new GarageStream(root,true);
                 d.locked=stream.Fixed;
-                d.viseVersion=stream.BundleVersion;
+                d.viseVersion=stream.Release==null?stream.BundleVersion:stream.Release.Version;
+                d.pluginWatch=stream.PluginWatch;
                 d.directMenu=stream.HasMenu;
                 d.directTextures=stream.HasTextures;
                 d.hasVise=stream.StreamReady;
@@ -70,7 +71,11 @@ namespace Workshop {
                 d.hostStamp!=""?d.HostPath:"未选择启动器，仍可安装车辆。");
             add("game","游戏资源",d.compatible?"ready":d.pair.game==""?"optional":"blocked",
                 d.compatible?"已匹配 1.0.2.1 和制作资源。":ViseGame);
-            add("textures","vise-textures",d.directTextures?"ready":"optional",
+            var version=ViseCatalog.Get(d.viseVersion);
+            bool late=d.directTextures&&version!=null&&version.Modern&&d.pluginWatch;
+            add("textures","vise-textures",d.directTextures&&!late?"ready":"optional",
+                late?LocalText("已开启 enable_plugin_watch，贴图插件无法提前启动。请检查 vise.ini。",
+                    "enable_plugin_watch prevents early texture loading. Check vise.ini."):
                 d.directTextures?"已找到贴图插件。原色贴图会在安装时核对本机索引。":"原色贴图需要 vise-textures.asi，普通模型可单独替换。");
             add("menu","VISE Menu",d.directMenu?"ready":"optional",
                 d.directMenu?"已找到 VISE 菜单。同步列表后请重启游戏并检查注册。":"未找到 vise-menu.asi。车辆仍可安装，生成车辆需要可用的菜单或其他工具。");

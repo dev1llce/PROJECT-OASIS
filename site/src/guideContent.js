@@ -2,6 +2,7 @@
 const panel=(name,sub,steps,caption)=>({name,sub,steps,caption})
 const chapter=(id,short,heading,panels,options={})=>({id,short,heading,panels,stage:'web',...options})
 
+export const guideVersion='1.1.2'
 export const chapters=[
   chapter('import',['导入车辆','Import'],['用内置样车练手，或换成自己的车','Choose the sample or bring your own car'],[
     panel('showroom',['先用内置样车走一遍','Start with the built-in sample'],[
@@ -19,8 +20,8 @@ export const chapters=[
        'Use Import vehicle → Choose model file or drop in the .glb. If textures are separate, click Choose folder or drop in the whole folder. Keep its subfolders intact. For an existing .oasis file, use Open project.']
     ],['.glb 是原模型，.oasis 保存模型和编辑设置。继续上次的工作时，打开后者。','A .glb is a model. An .oasis file includes the model and edits. Reopen it to pick up where you left off.']),
     panel('external',['提示缺贴图怎么办？','What if textures are missing?'],[
-      ['从 1.1.1 起，单独打开 GLB 时如果看到「需要模型的贴图」，点「选择文件夹」。例如 aeon_ext.glb 旁边有一个 textures 文件夹，就选同时包含这两项的上一级文件夹。',
-       'In 1.1.1, if you see Textures needed after opening just the GLB, click Choose folder. If aeon_ext.glb sits next to a textures folder, choose the parent folder that contains both.'],
+      ['单独打开 GLB 时如果看到「需要模型的贴图」，点「选择文件夹」。例如 aeon_ext.glb 旁边有一个 textures 文件夹，就选同时包含这两项的上一级文件夹。',
+       'If you see Textures needed after opening just the GLB, click Choose folder. If aeon_ext.glb sits next to a textures folder, choose the parent folder that contains both.'],
       ['仍有「未找到」？检查列表里的文件名和原路径。提示有多个同名文件时，只选择这一辆车的文件夹。若格式不支持，请转换为 PNG、JPEG 或 WebP，同时更新模型中的引用。',
        'Still seeing Missing? Check the listed filenames and their original paths. For Multiple matches, select only this car’s folder. For unsupported formats, convert the images to PNG, JPEG or WebP and update their references in the model.'],
       ['匹配成功会继续导入。工坊把引用的图片嵌入模型副本，合计上限 210 MiB，原文件保持不变。保存为 .oasis 后，再打开作品无需重选贴图。',
@@ -261,31 +262,33 @@ export const chapters=[
        'On the web, Export independent bundle produces a finished package. To keep editing, use Save project again and open the latest .oasis on Windows. A finished build in the Windows app can go straight into the garage.']
     ],['检查提示的数量取决于模型和设置。先处理阻止生成的问题，再核对可能影响驾驶和外观的项目。','The number of notes varies by model and settings. Fix anything blocking the build first, then review items that may affect driving or appearance.'])
   ]),
-  chapter('update',['更新与修复','Update & repair'],['升级 Windows 版或补齐缺失文件','Update Windows builds or restore missing files'],[
+  chapter('update',['更新与修复','Update & repair'],['升级 Windows 版或补齐缺失文件','Update OASIS on Windows or restore missing files'],[
     panel('update',['更新 Windows 版','Update the Windows app'],[
-      ['先保存作品，退出游戏和启动器。在 Windows 版 1.0.3 或 1.1.0 首页点「查看公告 → 检查更新」。看到 1.1.1 后，点右下角「一键更新」，等待校验、安装和自动重启。',
-       'Save your project and close the game and launcher. On the Windows home screen in 1.0.3 or 1.1.0, choose Release notes → Check now. When 1.1.1 appears, choose Update now at the bottom right. Wait for verification, installation and restart.'],
-      ['重启后再次打开「查看公告」，确认右上角「当前版本」为 1.1.1。首页也会显示可下载的版本。如果旧版打不开或下载失败，请将 GitHub 上的完整 ZIP 解压到新的可写文件夹。',
-       'After restart, reopen Release notes. Check that Installed at the top right reads 1.1.1. Home may show an available update before installation. If the old app will not open or the download fails, extract the complete GitHub ZIP into a new writable folder.'],
+      [`保存作品，退出游戏和启动器。使用 Windows 版 1.0.3、1.1.0 或 1.1.1 时，在首页点「查看公告 → 检查更新」。看到 ${guideVersion} 后，点「一键更新」，等待校验、安装和自动重启。`,
+       `Save your project and close the game and launcher. In OASIS for Windows 1.0.3, 1.1.0 or 1.1.1, choose Home → Release notes → Check now. When ${guideVersion} appears, choose Update now. Wait for verification, installation and restart.`],
+      [`重启后打开「查看公告」，确认右上角「当前版本」为 ${guideVersion}。如果旧版打不开或下载失败，请将 GitHub 上的完整 ZIP 解压到新的可写文件夹。`,
+       `After restart, reopen Release notes. Check that Installed at the top right reads ${guideVersion}. If the old app will not open or the download fails, extract the full ZIP from GitHub to a new writable folder.`],
       ['软件更新后，车库里的成品仍是原版本。要把新效果应用到已安装的车，打开原作品，检查设置，沿用原车型 ID 重新生成并入库，再完整重启游戏。',
        'Existing garage builds stay as installed. To update a car, open its project, review the settings and rebuild with the same vehicle ID. Add the new build to your garage and restart the game.']
-    ],['图中演示的是从 1.0.3 升到 1.1.0。升级到 1.1.1 的步骤相同，车库和试车缓存可以沿用。','This example shows the earlier 1.0.3 to 1.1.0 update. Follow the same steps for 1.1.1. You can keep your installed cars and shader cache.']),
+    ],['图中演示的是从 1.0.3 升到 1.1.0。新版沿用相同的更新步骤，已有车库、存档和预热缓存会保留。','The screenshot shows the earlier update from 1.0.3 to 1.1.0. The same steps apply today. OASIS keeps your garage, saves and shader cache.']),
     panel('repair',['补齐缺失文件','Restore missing files'],[
       ['在 1.1.0 及后续版本的首页点「查看公告 → 补齐缺失文件」。工坊可从 EXE 离线恢复同目录下缺少的文件，范围包括 3 个 DLL、说明文档和许可声明，共 11 个。已有文件不会被覆盖。',
        'In 1.1.0 or later, choose Home → Release notes → Restore missing files. OASIS can restore any of its 11 companion files (three DLLs, documentation and notices) offline from the EXE. Existing files stay untouched.'],
       ['如果缺少随包的 WebView2 DLL，启动时确认补齐即可。若主程序丢失或文件已损坏，请将完整 ZIP 解压到新目录。此功能不安装游戏资源或系统的 WebView2 Runtime。',
        'If a bundled WebView2 DLL is missing, accept the prompt at startup. If the EXE is missing or a file is damaged, extract the full ZIP to a new folder. The repair does not install game files or the system WebView2 Runtime.']
-    ],['图中是 1.1.0 的「更新公告」。1.1.1 也可以在这里离线补齐缺失文件，无需重建车库。','Release notes in 1.1.0, shown here, and 1.1.1 both offer Restore missing files. It works offline and keeps your garage intact.'])
+    ],['图中是 1.1.0 的「更新公告」。新版也能在这里离线补齐缺失文件，无需重建车库。','The screenshot shows Release notes in 1.1.0. You can still restore missing files here offline and keep your garage intact.'])
   ],{stage:'windows'}),
   chapter('garage',['安装到车库','Install'],['把成品装进实际使用的车库','Install in the garage you launch from'],[
     panel('setup',['一键配置，核对目录和存档','Match the launcher, game and saves'],[
       ['先退出游戏和启动器，备份存档与模组。把 Windows ZIP 完整解压到可写目录，保留同目录的 DLL，运行 PROJECT OASIS.exe 并打开「一键配置」。',
        'Close the game and launcher. Back up your saves and mods. Extract the full Windows ZIP into a writable folder, keep the DLLs beside PROJECT OASIS.exe and run it. Open Quick setup.'],
-      ['核对启动器、VISE 和游戏目录。图中使用 VODKA 0.9.0、VISE 0.9.0 和 1.0.2.1 游戏资源。新建独立车库时，核对存档时间。勾选复制缓存可减少首次预热，但可能占用几 GB 空间。确认后点「开始配置」。',
-       'Match your launcher, VISE and game folder. This example uses VODKA 0.9.0, VISE 0.9.0 and game files 1.0.2.1. For a new garage, check the save timestamp. Copying the cache can speed up the first launch but may take several GB. Choose Start setup.'],
+      ['选择实际使用的启动器，核对游戏目录和游戏版本 1.0.2.1。OASIS 内置支持 VISE 0.9.0 和 1.0.1。已有车库继续使用原来的 VISE。新建试车环境时，如果来源中没有 VISE，默认使用 1.0.1。',
+       'Choose the launcher you use and check the game folder and build 1.0.2.1. OASIS includes support for VISE 0.9.0 and 1.0.1. Existing garages keep their VISE version. A new test setup defaults to 1.0.1 if its source has no VISE installation.'],
+      ['新建独立车库时，核对存档时间。勾选复制缓存可减少首次预热，但可能占用几 GB 空间。确认后点「开始配置」。',
+       'For a new garage, check the save timestamp. Copying the cache can speed up the first launch but may take several GB. Choose Start setup.'],
       ['一键配置后，看到「配置已完成」或「本次已加载」时记下菜单热键。走「使用已有 VISE」这条路线时，确认支持「可新增和替换」。若仅能替换原车，先检查游戏目录和文件覆盖、启动注册设置。',
        'After Quick setup, look for Setup complete or Loaded this session and note the menu key. If you choose Use existing VISE, check for Add-ons and replacements. For Replacements only, review your game folder, file overrides and startup registration.']
-    ],['桌面版截图使用示例路径和车库数据。按本机目录选择，尤其要核对启动器版本和存档时间。','Windows screenshots use example paths and garage data. Choose your own folders and check the launcher version and save timestamp.']),
+    ],['图中使用 VODKA 0.9.0 和 VISE 0.9.0。以本机检测结果为准。若提示组件不匹配，请核对 VISE 核心和插件是否来自同一版本，保留原目录。','The example shows VODKA 0.9.0 and VISE 0.9.0. Use the versions detected on your PC. If OASIS reports a mismatch, keep the original folder intact and check that the VISE core and plugins come from the same release.']),
     panel('add',['打开最新作品并入库','Open the latest project and install it'],[
       ['从网页过来，点「打开作品」载入最新 .oasis，确认预览颜色和车型 ID。若只是想先练习，Windows 版也能直接「编辑样车」。',
        'Coming from the browser? Use Open project to load your latest .oasis. Check the paint and ID. For a fresh exercise, Edit sample is also available in the Windows app.'],

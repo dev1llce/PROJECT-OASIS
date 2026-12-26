@@ -20,7 +20,9 @@
 
 PROJECT OASIS helps players make their own game mods. **Vehicles** are the first workshop. Bring a model, point to the parts you want to change, and watch your edits take shape in 3D.
 
-**New in [1.1.1](https://github.com/zzXTion/PROJECT-OASIS/releases/tag/v1.1.1)** · You can now import a GLB with separate PNG, JPEG or WebP textures. Choose the whole folder or use the [texture prompt](https://zzxtion.github.io/PROJECT-OASIS/guide/?lang=en#tool-external) to supply missing files. The [illustrated guide](https://zzxtion.github.io/PROJECT-OASIS/guide/) follows the Tushek AEON E in English and Chinese. You can also [download its editable project](https://github.com/zzXTion/PROJECT-OASIS/releases/download/v1.1.1/Tushek-AEON-E-1.1.1.oasis).
+**New in [1.1.2](https://github.com/zzXTion/PROJECT-OASIS/releases/tag/v1.1.2)** · OASIS supports VISE 0.9.0 and 1.0.1. An existing garage keeps its runtime and installed cars. A new managed garage uses the detected VISE version, or 1.0.1 if the source has no VISE installation. On Windows, a [signed compatibility list](compatibility/README.md) can add support for reviewed versions without updating VISE itself.
+
+[Open the illustrated guide](https://zzxtion.github.io/PROJECT-OASIS/guide/) or [download the editable Tushek AEON E project](https://github.com/zzXTion/PROJECT-OASIS/releases/download/v1.1.2/Tushek-AEON-E-1.1.2.oasis).
 
 [![PROJECT OASIS vehicle workshop showing the Tushek AEON E on a rotating platform](site/guide/images/en/showroom.jpg)](https://zzxtion.github.io/PROJECT-OASIS/vehicles/)
 
@@ -60,6 +62,8 @@ The Windows executable is unsigned. You can compare the ZIP's SHA-256 with [the 
 
 ### Install vehicles with VISE
 
+The Windows app includes compatibility records for VISE **0.9.0** and **1.0.1** on game build **1.0.2.1**. A new blank copy uses 1.0.1. Existing garages retain their version and vehicles. Keep each runtime in its own directory. A desktop launch can check for a [signed compatibility catalog](compatibility/README.md) once a day. A verified addition takes effect on the next launch. This check never installs VISE or migrates a car. The standalone web editor and CLI use the two built-in versions.
+
 When switching VODKA versions, **Quick setup** can copy a recent save from another garage for the same game folder. Check the source and timestamp before copying. Existing progress is kept by default. The garages save independently after the copy.
 
 The bundled AEON E uses continuous light strips and full-strip braking. To update an installed add-on, save your edits and close the game. Rebuild with the original ID, add the build to your garage and restart the game.
@@ -75,7 +79,7 @@ OASIS recognises both the original 186 MiB and extended 197 MiB vehicle texture 
 **VODKA is the only launcher we have tested on a real installation.** Our checks for LARP and other launchers cover detection in simulated folders. Finding the right files does not guarantee that vehicles will load in game.
 
 1. Close the game and back up saves and mods. Open **Quick setup**. A single match fills in the paths automatically. If several configurations match, choose the launcher, VISE and game paths you use together. If detection misses your launcher, select its executable to search again or choose **Use existing VISE** and select the folder containing `vise_core.dll` and `plugins\vise-vfs.asi`.
-2. Save the setup and install your vehicle. Basic model replacements need VISE 0.9.0 with streaming enabled. Independent add-ons and original textures also need game files for build 1.0.2.1. Independent add-ons require file overrides and startup registration.
+2. Save the setup and install your vehicle. Basic model replacements need VISE 0.9.0 or 1.0.1 with streaming enabled. Independent add-ons and original textures also need game files for build 1.0.2.1. Independent add-ons require file overrides and startup registration.
 3. In **My Garage**, open your selected launcher and press **Play** there. OASIS preserves the original launcher settings. If you skipped launcher selection, start the game as usual. When you open the launcher from OASIS, you can check the current session’s VISE log in the garage.
 
 Quick setup recognises several layouts, including these examples.
@@ -83,7 +87,7 @@ Quick setup recognises several layouts, including these examples.
 - **LARP** — `LARP Launcher.exe`, `LarpLauncher.exe` or `larp-launcher.exe` in the package folder or `bin`. Check for VISE alongside `bin\larp.exe` and the game path in `game-dir.txt`.
 - **AmericasLauncher** — standard and portable configurations, including `LinkedRunners`. In the launcher, select the same runner you chose in OASIS.
 
-**Optional separate garage.** You can keep an existing garage or prepare a copy. OASIS can fill in missing game settings and add verified VISE 0.9.0 files to the copy. Direct3D 12, recognised saves and warm-up caches are optional. A matching portable launcher can accompany the copy. Otherwise, point your launcher to the runner in the copy’s `bin` folder and check its data and cache paths.
+**Optional separate garage.** You can keep an existing garage or prepare a copy. OASIS can fill in missing game settings and add matching VISE files to the copy. Direct3D 12, recognised saves and warm-up caches are optional. A matching portable launcher can accompany the copy. Otherwise, point your launcher to the runner in the copy’s `bin` folder and check its data and cache paths.
 
 The optional workshop F4 menu and ViceHook need a runner that loads native mods. Custom audio and runtime observation require a [separate garage](desktop/README-en.md#optional-separate-garage) with matching game files, a working workshop menu and a linked launcher.
 
@@ -119,7 +123,7 @@ The output is in `site/dist/client/`. [docs](docs/) contains the deployed GitHub
 
 ### Windows app
 
-Use Windows x64, .NET Framework 4.8 and PowerShell 7.2 or newer. Download the [v1.1.1 Windows ZIP](https://github.com/zzXTion/PROJECT-OASIS/releases/download/v1.1.1/PROJECT-OASIS-Windows-x64.zip) to the repository root. The [desktop host](desktop/) uses three precompiled components for ViceHook, the menu and badges.
+Use Windows x64, .NET Framework 4.8 and PowerShell 7.2 or newer. Download the [v1.1.2 Windows ZIP](https://github.com/zzXTion/PROJECT-OASIS/releases/download/v1.1.2/PROJECT-OASIS-Windows-x64.zip) to the repository root. The [desktop host](desktop/) uses three precompiled components for ViceHook, the menu and badges.
 
 ```powershell
 pwsh -NoProfile -File ./desktop/RestoreBuildDependencies.ps1 -Archive ./PROJECT-OASIS-Windows-x64.zip

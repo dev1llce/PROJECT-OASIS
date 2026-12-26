@@ -1,10 +1,10 @@
-# PROJECT OASIS 1.1.1 for Windows x64
+# PROJECT OASIS 1.1.2 for Windows x64
 
 [Illustrated guide](https://zzxtion.github.io/PROJECT-OASIS/guide/) · [Web editor](https://zzxtion.github.io/PROJECT-OASIS/vehicles/) · [Windows download](https://github.com/zzXTion/PROJECT-OASIS/releases/latest/download/PROJECT-OASIS-Windows-x64.zip) · [Release notes](https://github.com/zzXTion/PROJECT-OASIS/releases/latest) · [中文](README.md)
 
 ## Getting started on Windows
 
-Extract the entire ZIP to a writable folder and keep all files beside `PROJECT OASIS.exe`. You need .NET Framework 4.8 and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The executable is unsigned. Compare the ZIP with [SHA256SUMS.txt](https://github.com/zzXTion/PROJECT-OASIS/releases/download/v1.1.1/SHA256SUMS.txt). The executable hash is in `00-START-HERE.txt`.
+Extract the entire ZIP to a writable folder and keep all files beside `PROJECT OASIS.exe`. You need .NET Framework 4.8 and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The executable is unsigned. Compare the ZIP with [SHA256SUMS.txt](https://github.com/zzXTion/PROJECT-OASIS/releases/download/v1.1.2/SHA256SUMS.txt). The executable hash is in `00-START-HERE.txt`.
 
 **Updating from 1.0.3 or 1.1.0?** Save your work, close the game and launcher, then return to Home. Choose **Release notes → Check now → Update now**. OASIS checks the signed manifest and package checksum, then restarts. For a manual install, extract the new ZIP to a separate folder. The browser editor supports offline creation and export. Garage installation requires the Windows app.
 
@@ -20,6 +20,12 @@ Updating the app leaves garage vehicles unchanged. Make a copy of an older proje
 4. Choose **Build & check → Start build**. Review the model and any suggested cabin finishes before delivery. Inspect the three detail levels and save your editable project as an `.oasis` file.
 5. Choose **Add new** for an independent car. The experimental **Replace** option keeps the stock target’s identity, handling and light controls. Installation needs a separate confirmation.
 6. Back up saves and mods, close the game and launcher, then check the selected profile before adding a build to the garage. For an add-on, check **Enabled** in **My Garage**. Launch the game, open **Add-on vehicles** in F4 or **Installed Add-ons** in VISE Menu and check the car. For a replacement, spawn the original vehicle. Avoid mod shops with independent add-ons due to a known crash.
+
+## VISE compatibility
+
+Keep each version in its own folder. Existing garages keep their VISE version and cars. A new copy uses the recognized version of its source, or 1.0.1 for a blank setup. With 1.0.1 leave `enable_plugin_watch` off for early texture loading.
+
+At startup the desktop app checks GitHub for a signed compatibility catalog at most once a day. Verified additions apply on the next launch. It uses local records offline. A catalog check never installs VISE, migrates a garage or rebuilds a vehicle.
 
 ## Import a GLB with separate textures
 
@@ -106,9 +112,9 @@ Quick setup checks several layouts. If your launcher manages multiple runners, c
 
 Open your launcher from **My Garage**. OASIS starts the selected executable in its own folder, preserving launcher settings, saves and shader caches. Press **Play** in the launcher. You can check the current session’s VISE log in the garage. Keep using your original shortcut if it supplies custom arguments.
 
-Basic replacements use the configured VISE 0.9.0 stream folder. Independent vehicles and original textures also require the complete 1.0.2.1 game files. Independent vehicles need startup registration, file overrides and streaming, with `plugins`, `mods/stream`, and either `mods` or `mods/rpf` for loose files. The workshop reads the local game catalogs to merge registration and handling. It stops on conflicts with unrelated mods. Disable independent cars before changing a legacy package that supplies a shared table, then rebuild the independent set.
+Basic replacements use the configured stream folder of VISE 0.9.0 or 1.0.1. Independent vehicles and original textures also require the complete 1.0.2.1 game files. Independent vehicles need startup registration, file overrides and streaming, with `plugins`, `mods/stream`, and either `mods` or `mods/rpf` for loose files. The workshop reads the local game catalogs to merge registration and handling. It stops on conflicts with unrelated mods. Disable independent cars before changing a legacy package that supplies a shared table, then rebuild the independent set.
 
-Original textures require the supported VISE 0.9.0 core and `plugins/vise-textures.asi`. OASIS checks the vehicle texture index under the host or its sibling game directory. If needed, it can copy the verified index from your game to a separate host (about 186 MiB for the original pool or 197 MiB for the extended pool) and install the bundled texture provider. It leaves existing conflicting files untouched.
+Original textures require a matching VISE core and `plugins/vise-textures.asi`. OASIS checks the vehicle texture index in the first applicable game directory for that VISE version. If needed, it can copy the verified index from your game to a separate host (about 186 MiB for the original pool or 197 MiB for the extended pool) and install the bundled texture provider. It leaves existing conflicting files untouched.
 
 With auto-sync enabled, saving and changing vehicles updates `%LOCALAPPDATA%\VehicleForge\addons.tsv` for this Windows account. If the host redirects LOCALAPPDATA, use **Change folder** to select its data root or its VehicleForge subfolder before saving. Existing files are backed up beside the index. The VISE menu accepts up to 256 entries. Unrelated entries remain in the list even if their vehicles belong to another host. Use **Check registration** in the active game. Disable unwanted vehicles and sync before changing profiles.
 
@@ -116,7 +122,7 @@ With auto-sync enabled, saving and changing vehicles updates `%LOCALAPPDATA%\Veh
 
 Existing separate profiles remain usable. If you want a new copy, check the paths and features that your runner supports.
 
-1. Back up saves and close the game and launcher. In **Game setup → Quick setup**, review the source runner and game folder. Select the option to create a separate garage. OASIS can fill in missing game settings and add verified VISE 0.9.0 components in the copy, leaving the original folder unchanged.
+1. Back up saves and close the game and launcher. In **Game setup → Quick setup**, review the source runner and game folder. Select the option to create a separate garage. OASIS can fill in missing game settings and add matching VISE components in the copy, leaving the original folder unchanged.
 2. Choose whether to include Direct3D 12 and copy recognised saves and warm-up caches. The optional workshop F4 menu and ViceHook require a runner that loads native mods.
 3. When OASIS can verify that a portable launcher matches the runner, the launcher can accompany the copy. Otherwise, use your launcher’s settings to link the runner in the copy’s `bin` folder. Confirm which data and cache folders it actually uses before loading a save. Some launchers share those folders across profiles.
 4. In **My Garage**, enable a vehicle and open your linked launcher. Press **Play** there. If you installed the workshop menu, press **F4** or your configured key in the game and check **Add-on vehicles**.

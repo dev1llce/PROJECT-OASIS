@@ -16,7 +16,7 @@ https://fluxer.gg/tcIoCmYG
 图文指南（中英文） https://zzxtion.github.io/PROJECT-OASIS/guide/
 Windows 版更新前先保存作品。回首页选择「查看公告 → 检查更新」。发现新版后点「一键更新」，程序会在验证更新后重启。
 
-在 1.1.1 首页选「查看公告 → 补齐缺失文件」，可从 EXE 离线恢复同目录下缺少的文件，范围包括 3 个 DLL、说明文档和许可声明，共 11 个。已有文件不会被覆盖。缺少 WebView2 DLL 时，启动工坊就会提示补齐。若 EXE 缺失或任一文件损坏，请将完整 ZIP 解压到新文件夹。游戏资源和 WebView2 运行时需另行安装。
+在 1.1.2 首页选「查看公告 → 补齐缺失文件」，可从 EXE 离线恢复同目录下缺少的文件，范围包括 3 个 DLL、说明文档和许可声明，共 11 个。已有文件不会被覆盖。缺少 WebView2 DLL 时，启动工坊就会提示补齐。若 EXE 缺失或任一文件损坏，请将完整 ZIP 解压到新文件夹。游戏资源和 WebView2 运行时需另行安装。
 
 1. 点「编辑样车」试用 AEON E，或导入四轮车 GLB。若贴图单独存放，点「导入车辆 → 选择文件夹」，选择包含模型和贴图的文件夹。新车可自定义车型 ID 和 F4 菜单名称，点「开始调整」。用相同 ID 入库会更新旧车。
 2. 确认车头、整车尺寸、座舱和驾驶侧，点「确认并查看分件」。逐扇试开车门。内衬没跟着动时，点「开门选内衬和饰条」。若选中整片车身，请先在「分件」检查能否拆开。连在一起的表面可能需要在建模软件里分件后重新导入。
@@ -39,7 +39,7 @@ Windows 版选好原车声浪后点「试听原车」。首次下载解码工具
 
 使用已有 VISE
 
-如有多个匹配项，请先按路径选择平时一起使用的启动器、VISE 和游戏目录。未识别时，点「使用已有 VISE」，选择含 vise_core.dll 和 plugins\vise-vfs.asi 的目录。安装普通模型替换包只需启用 VISE 0.9.0 的流式加载，无需指定启动器。独立新增和原色贴图还需完整的 1.0.2.1 游戏目录。
+如有多个匹配项，请先按路径选择平时一起使用的启动器、VISE 和游戏目录。未识别时，点「使用已有 VISE」，选择含 vise_core.dll 和 plugins\vise-vfs.asi 的目录。安装普通模型替换包只需启用 VISE 0.9.0 或 1.0.1 的流式加载，无需指定启动器。独立新增和原色贴图还需完整的 1.0.2.1 游戏目录。
 
 LARP 可识别主目录或 bin 下的 LARP Launcher.exe、LarpLauncher.exe 和 larp-launcher.exe。VISE 通常与 larp.exe 同在 bin 目录。工坊会读取 game-dir.txt 中的游戏路径。若路径缺失或已失效，请手动选择游戏目录。
 
@@ -51,7 +51,7 @@ AmericasLauncher 可识别常规配置、便携配置和 LinkedRunners 中关联
 
 配置独立车库（可选）
 
-已有独立车库可以继续使用。若需新建，请关闭启动器并核对运行程序和游戏路径。工坊可在副本中补齐游戏设置及已核验的 VISE 0.9.0 组件。可选装 Direct3D 12，也可复制已识别的存档和预热缓存。运行程序支持原生模组时，还可选装 ViceHook 和工坊 F4 菜单。
+已有独立车库可以继续使用。若需新建，请关闭启动器并核对运行程序和游戏路径。工坊可在副本中补齐游戏设置及对应版本的 VISE 组件。可选装 Direct3D 12，也可复制已识别的存档和预热缓存。运行程序支持原生模组时，还可选装 ViceHook 和工坊 F4 菜单。
 
 工坊能验证匹配关系时，可将便携启动器一并复制。其他情况请在启动器中关联副本 bin 目录下的运行程序，并核对它实际使用的数据和缓存目录。副本有匹配的游戏资源、工坊菜单且已关联启动器时，可使用自定义录音和运行时观察。从车库打开启动器，自行点击 Play，保持工坊运行。若已安装工坊菜单，进游戏按 F4 或自定义快捷键检查「新增载具」。详见 README.md。
 
@@ -62,7 +62,7 @@ Extract all files. Keep the DLLs next to PROJECT OASIS.exe. Requires .NET Framew
 Illustrated guide in English and Chinese   https://zzxtion.github.io/PROJECT-OASIS/guide/
 Save your project before updating Windows builds. On Home, choose Release notes → Check now. If a release is available, select Update now. OASIS verifies the update and restarts.
 
-In 1.1.1, choose Home → Release notes → Restore missing files. OASIS can restore any of its 11 companion files (three DLLs, documentation and notices) offline from the EXE. Existing files stay untouched. A missing WebView2 DLL triggers a prompt at startup. If the EXE is missing or any file is damaged, extract the full ZIP into a new folder. Game files and the WebView2 Runtime require separate installation.
+In 1.1.2, choose Home → Release notes → Restore missing files. OASIS can restore any of its 11 companion files (three DLLs, documentation and notices) offline from the EXE. Existing files stay untouched. A missing WebView2 DLL triggers a prompt at startup. If the EXE is missing or any file is damaged, extract the full ZIP into a new folder. Game files and the WebView2 Runtime require separate installation.
 
 1. Choose Edit sample to try the AEON E or import a four-wheel GLB. For separate textures, use Import vehicle → Choose folder and include both the model and its images. For a new add-on, choose an ID and optional F4 name, then select Start editing. The same ID updates the existing car in the garage.
 2. Check the front, dimensions, cabin and driving side. Choose Confirm & inspect parts and try each door. If a liner stays behind, use Pick liner or trim with door open. If the highlight includes bodywork, check the mesh in Parts first. Joined surfaces may need to be split in a modelling tool and imported again.
@@ -85,7 +85,7 @@ Close the game and back up saves and mods. Choose Game setup → Quick setup and
 
 Use existing VISE
 
-If several configurations match, first choose the launcher, VISE and game paths you use together. For manual setup, choose Use existing VISE and select the folder containing vise_core.dll and plugins\vise-vfs.asi. Basic model replacements need VISE 0.9.0 with streaming enabled. A launcher is optional. Independent vehicles and original textures also require the complete 1.0.2.1 game folder.
+If several configurations match, first choose the launcher, VISE and game paths you use together. For manual setup, choose Use existing VISE and select the folder containing vise_core.dll and plugins\vise-vfs.asi. Basic model replacements need VISE 0.9.0 or 1.0.1 with streaming enabled. A launcher is optional. Independent vehicles and original textures also require the complete 1.0.2.1 game folder.
 
 For LARP, Quick setup checks for LARP Launcher.exe, LarpLauncher.exe or larp-launcher.exe in the package folder or bin. VISE usually sits in bin beside larp.exe. Verify the game path from game-dir.txt or select it manually.
 
@@ -95,6 +95,6 @@ Save with Auto-sync VISE menu selected to merge enabled add-ons into the Windows
 
 Set up a separate garage (optional)
 
-You can keep using your existing garage. To prepare a new copy, close the launcher and check the runner and game paths. OASIS can add missing game settings and verified VISE 0.9.0 components to the copy. You can also add Direct3D 12 and copy recognised saves and warm-up caches. The optional workshop F4 menu and ViceHook require a runner that loads native mods.
+You can keep using your existing garage. To prepare a new copy, close the launcher and check the runner and game paths. OASIS can add missing game settings and matching VISE components to the copy. You can also add Direct3D 12 and copy recognised saves and warm-up caches. The optional workshop F4 menu and ViceHook require a runner that loads native mods.
 
 A portable launcher can accompany the copy if OASIS can verify the match. Otherwise, point the launcher to the runner in the copy’s bin folder. Check the data and cache paths it actually uses. Custom audio and runtime observation require matching game files, a working workshop menu and a linked launcher in the separate profile. Open the launcher from My Garage, press Play yourself and keep OASIS running. If you installed the workshop menu, press F4 or your configured key to check Add-on vehicles. See README-en.md.

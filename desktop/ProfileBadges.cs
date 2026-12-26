@@ -23,24 +23,34 @@ namespace Workshop {
             // Detect obsolete, incompatible texture providers. Never load them.
             internal const string Dep=@"plugins\roma-deps.asi";
             internal const string Obsolete=@"plugins\workshop-combined.asi";
+            static void CheckTextureConflict(string root){
+                Require(!Has(root,@"plugins\texswap.asi"),
+                    LocalText("texswap.asi 与 vise-textures.asi 不能同时启用。请先检查插件，原文件已保留。",
+                        "texswap.asi and vise-textures.asi cannot run together. Check your plugins. Existing files were kept."));
+            }
             internal static void CheckDirectBadges(string home,Report d,bool prepare){
                 string root=d.pair.runner;
                 var vfs=new GarageStream(root,true);
                 Require(vfs.Ready&&vfs.HasTextures&&Same.Equals(vfs.PluginRoot,Join(root,"plugins")),
                     "带贴图的车包需要 plugins 目录中的 vise-textures.asi。");
-                foreach(var key in new[]{@"plugins\vise-textures.asi","vise_core.dll"})
-                    Require(Vice.Digest(Vice.Read(Join(root,key),32*1024*1024,true))==Hashes[key],
-                        "贴图组件与已验证的 VISE 0.9.0 不匹配，请核对本机组件。");
+                var release=vfs.Release;
+                Require(release!=null&&release.Matches(root,"vise_core.dll")&&release.Matches(root,"plugins/vise-textures.asi"),
+                    LocalText("贴图插件与 VISE 核心不是同一套已验证的组件。","The texture plugin and VISE core do not match a supported set."));
                 Require(!Has(root,Dep)&&!Has(root,Obsolete),
                     "当前目录已有其他贴图组件，请先检查冲突。");
+                CheckTextureConflict(root);
                 if(prepare)TexturePools.Prepare(home,d);
                 else TexturePools.Preflight(d);
             }
             internal static void CheckBadges(string home,Report d,bool prepare){
                 ValidateRoot(home,d);
                 RequireStandalone(d.pair.runner);
-                foreach(string asset in Engine)CheckFile(Join(d.pair.runner,asset),asset,prepare);
+                var release=ViseCatalog.Get(d.viseVersion);
+                foreach(string asset in Engine)
+                    Require(release!=null&&release.Matches(d.pair.runner,asset),
+                        LocalText("组件与当前 VISE 版本不匹配。","Component does not match the selected VISE version. ")+asset);
                 Require(!Has(d.pair.runner,Dep)&&!Has(d.pair.runner,Obsolete),"其他贴图组件可能冲突，请先用原版工坊停用旧车包。");
+                CheckTextureConflict(d.pair.runner);
                 if(prepare)TexturePools.Prepare(home,d);
                 else TexturePools.Preflight(d);
             }

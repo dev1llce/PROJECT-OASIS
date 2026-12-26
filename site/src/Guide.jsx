@@ -1,16 +1,15 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {saveLanguage,resolveLanguage} from './language.js'
-import {github,fluxer} from './links.js'
+import {github,fluxer,windowsZip,releaseUrl,checksums} from './links.js'
 import {ArrowUpRight,ArrowRight,Book,Globe,Check,X} from './pixels.jsx'
-import {chapters} from './guideContent.js'
+import {chapters,guideVersion} from './guideContent.js'
 import hero from '../guide/images/hero.jpg'
 import './guide.css'
 
 const shots=import.meta.glob('../guide/images/*/*.jpg',{eager:true,query:'?url',import:'default'})
 // Reserve the actual frame before lazy loading so direct links stay on the right step.
 const sizes={garage:[1434,1230],add:[2160,1395],setup:[1776,1302],ready:[1776,1302],repair:[1776,1302]}
-const zip=github+'/releases/latest/download/PROJECT-OASIS-Windows-x64.zip'
 const num=n=>String(n+1).padStart(2,'0')
 const tabs=['zh','en']
 const langFromUrl=()=>new URL(location.href).searchParams.get('lang')
@@ -133,7 +132,7 @@ function Guide(){
       <div className="hero"><div className="wrap cover">
         <div className="coverPhoto"><img src={hero} fetchPriority="high" alt={t('橙色落日下的白色 AEON E','White AEON E on the sunset turntable')}/></div>
         <div className="copy">
-          <div className="eyebrow"><Book/> {t('车辆工坊  /  图文教程','Vehicle workshop  /  Field guide')} · 1.1.1</div>
+          <div className="eyebrow"><Book/> {t('车辆工坊  /  图文教程','Vehicle workshop  /  Field guide')} · v{guideVersion}</div>
           <h1>{t('把你的车','Take your car')}<br/>{t('开进游戏','into the game')}<span>.</span></h1>
           <p>{t('第一次用？用内置的 AEON E 试换车漆，保留其他默认设置，生成后在 Windows 版入库。导入自己的车时，再按需检查分件、灯光和内饰。','New here? Repaint the built-in AEON E, keep the other defaults and build it. Install it on Windows. When you import your own car, check how the parts move, which lights come on and how the cabin looks.')}</p>
           <div className="actions">
@@ -150,7 +149,7 @@ function Guide(){
             <a key={c.id} href={'#'+c.id} aria-current={i===active?'step':undefined}><span>{num(i)}</span>{t(...c.short)}</a>)}</nav>
           <div className="resources">
             <a {...editLink}>{t('打开网页版','Web editor')} <ArrowUpRight/></a>
-            <a href={zip}>{t('下载 Windows 版','Windows x64')} ↓</a>
+            <a href={windowsZip}>{t('下载 Windows 版','Windows x64')} ↓</a>
             <a href={github}>GitHub <ArrowUpRight/></a>
           </div>
         </div></aside>
@@ -163,8 +162,20 @@ function Guide(){
                 <a {...editLink} className="inline">{t('打开网页版跟着做','Follow along in the web editor')} <ArrowUpRight/></a>
                 <p className="note">{t('第一次做车？先试','New here? Try ')}<a href="#paint">{t('换车漆','a new paint colour')}</a>{t('，再去',' and then ')}<a href="#build">{t('检查与交付','build your car')}</a>{t('。正在使用旧版？先看','. On an older version? See ')}<a href="#update">{t('一键更新','the update steps')}</a>{t('。','.')}</p>
               </>}
-              {id==='update'&&<a href={zip} className="inline">{t('下载 GitHub 完整包，手动更新','Get the full Windows ZIP from GitHub')} ↓</a>}
-              {id==='garage'&&<a href={zip} className="inline">{t('下载 Windows x64 完整包','Download for Windows x64')} ↓</a>}
+              {id==='update'&&<>
+                <div className="subnav">
+                  <a href={windowsZip}>{t('下载 Windows x64 完整包','Download Windows x64 ZIP')} ↓</a>
+                  <a href={checksums}>{t('核对 SHA-256','Check SHA-256')}</a>
+                  <a href={releaseUrl}>{t('GitHub 更新说明','GitHub release notes')} <ArrowUpRight/></a>
+                </div>
+                <p className="note" id="vise">
+                  <strong>{t('VISE 兼容清单','VISE compatibility list')}</strong><br/>
+                  {t('仅 Windows 版会在启动时自动检查清单更新，每 24 小时最多一次。通过签名校验的新清单在下次启动 OASIS 时生效。离线时沿用已验证的清单或内置版本。清单更新不会安装或替换 VISE。','Only the Windows app automatically checks for list updates at startup, at most once every 24 hours. A new list takes effect the next time you open OASIS after it verifies the signature. Offline, OASIS uses the last verified list or the built-in versions. Updating the list leaves VISE itself untouched.')}
+                  <br/>{t('网页预检使用内置的 VISE 0.9.0 和 1.0.1。','Web preflight uses the built-in list for VISE 0.9.0 and 1.0.1. ')}
+                  <a href="#tool-setup">{t('核对车库配置','Check your garage setup')}</a>
+                </p>
+              </>}
+              {id==='garage'&&<a href={windowsZip} className="inline">{t('下载 Windows x64 完整包','Download for Windows x64')} ↓</a>}
               {panels.length>1&&<div className="subnav">{panels.map(({name,sub})=>
                 <a key={name} href={'#tool-'+name}>{t(...sub)}</a>)}</div>}
               {panels.map(({name,sub,steps,caption})=>{
@@ -180,7 +191,7 @@ function Guide(){
                     </button>
                     <figcaption>{t(...caption)}</figcaption>
                   </figure>}
-                  {id==='garage'&&name==='setup'&&<p className="note">{t(...note)}</p>}
+                  {id==='garage'&&name==='setup'&&<p className="note">{t(...note)} <a href="#vise">{t('VISE 兼容清单如何更新？','How does the VISE compatibility list update?')}</a></p>}
                   {name==='setup'&&<details>
                     <summary>{t('升级后还要复制几 GB 缓存吗？','Do I need to copy the shader cache again?')}</summary>
                     <p>{t('升级软件或补齐程序文件时不用复制缓存。已有试车环境选「保留当前试车缓存」会继续使用原目录。如果出现「切回上一次的缓存」，也可切回旧目录。','Updating OASIS or restoring missing files leaves your shader cache alone. In an existing setup, Keep current cache reuses the same folder. Restore previous cache lets you switch back when available.')}</p>

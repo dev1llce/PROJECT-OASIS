@@ -118,6 +118,7 @@ namespace Workshop {
             public bool directVise { get { return pair!=null && pair.direct; } }
             public bool directTextures, directMenu;
             public string directIssue="", directLayout="";
+            internal bool pluginWatch;
             public bool quick, requiresSelection;
             public string gameSource="", initialConfig="";
             public GameChoice[] gameChoices=new GameChoice[0];
@@ -219,8 +220,12 @@ namespace Workshop {
                 if (Has(runner,@"logs\launcher.log")) d.activity = File.GetLastWriteTime(Join(runner, @"logs\launcher.log"));
                 var bundle = ReadMap(Join(runner,"vise-bundle.json"));
                 d.viseVersion = Get(bundle,"version");
-                d.hasVise = d.viseVersion == "0.9.0" && Get(bundle,"target_build") == Supported && Has(runner,"vise_core.dll") &&
+                var release=ViseCatalog.FromManifest(bundle);
+                d.hasVise = release!=null && Has(runner,"vise_core.dll") &&
                     Has(runner,"xinput1_4.dll") && Has(runner,@"plugins\vise-vfs.asi") && Has(runner,"vise.ini");
+                if(d.hasVise&&release.Modern)
+                    d.hasVise=release.Matches(runner,"vise_core.dll")&&release.Matches(runner,"xinput1_4.dll")&&
+                        release.Matches(runner,"plugins/vise-vfs.asi");
                 // An isolated garage must use the same stream folder as the
                 // vehicle and menu indexes. Source profiles get a fresh INI.
                 if(d.isolated && d.hasVise) {
@@ -242,7 +247,7 @@ namespace Workshop {
             if (!d.launcherCompatible) issues.Add(d.launcherIssue!=""?d.launcherIssue:GarageLauncher.Missing);
             else {
                 if (!d.matched) issues.Add("请在启动器中确认游戏目录和运行程序，再重新检测。");
-                if (!d.hasVise) issues.Add("未找到匹配的 VISE 0.9.0 和流式加载组件。");
+                if (!d.hasVise) issues.Add(LocalText("未找到匹配的 VISE 和流式加载组件。","A matching VISE installation and streaming plugin were not found."));
                 else if(d.streamIssue!="")issues.Add(d.streamIssue);
                 if (d.locked) issues.Add("此配置有固定的文件校验。请先创建独立试车环境，原配置将保留。");
             }
@@ -276,7 +281,8 @@ namespace Workshop {
         static Pair Saved(string home) {return ReadPair(Selection(home));}
         static bool CurrentPaths(string home, Report d) {
             var map = Selection(home);
-            if(d.directVise)return d.pair.Equal(ReadPair(map)) && d.directLayout!="" && d.directLayout==Get(map,"layout");
+            if(d.directVise)return d.pair.Equal(ReadPair(map)) && d.directLayout!="" && d.directLayout==Get(map,"layout") &&
+                (!map.ContainsKey("viseVersion")||d.viseVersion==Get(map,"viseVersion"));
             return Same.Equals(Get(map,"data"),d.data) && Same.Equals(Get(map,"cache"),d.cache);
         }
         static Report Rescan(Pair pair) {

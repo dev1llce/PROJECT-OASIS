@@ -6,25 +6,8 @@ using System.Linq;
 namespace Workshop {
     internal static partial class Profile {
         static partial class Originals {
-            static readonly Dictionary<string,string> Hashes=new Dictionary<string,string>(Same) {
-                {@"plugins\vise-textures.asi","AD3E7FB2C02D42BAD7E6E276DE21D1FD478D0C2A768B12511003EB8FCFFF02BA"},
-                {@"plugins\vise-vfs.asi","F2D7E5485376B89066727081E691B1AAD7849F755DA88A6BC7C6F0902AF715EB"},
-                {@"vise_core.dll","04D12E4D1D73B2AC91419835F56573BC11949B76BFFAB71738745C8AB8AACC3C"},
-                {@"xinput1_4.dll","5D413B7A489C162140555534951ED3C1959BF840BB6C35DE3AE3737ADD4AB6FC"}
-            };
             static readonly string[] Engine={@"plugins\vise-vfs.asi",@"plugins\vise-textures.asi","vise_core.dll","xinput1_4.dll"};
             const string Stream=@"mods\stream";
-            static readonly Dictionary<string,string> Recent=new Dictionary<string,string>(Same);
-            static void CheckFile(string path,string asset,bool fresh=false) {
-                var file=new FileInfo(path);
-                Require(IsFile(path) && file.Length>0 && file.Length<=32*1024*1024,"车辆资源缺失或路径异常："+asset);
-                string stamp=Hashes[asset]+"|"+file.Length+"|"+file.CreationTimeUtc.Ticks+"|"+file.LastWriteTimeUtc.Ticks;
-                string seen;
-                if(!fresh && Recent.TryGetValue(path,out seen) && seen==stamp)return;
-                Require(Vice.Digest(Vice.Read(path,32*1024*1024,true))==Hashes[asset],"文件与 工坊组件清单不一致："+asset);
-                if(Recent.Count>256)Recent.Clear();
-                Recent[path]=stamp;
-            }
             static partial void CheckSoundScript(string folder,ref bool known);
             internal static bool KnownScripts(string root) {
                 string dir=Join(root,@"mods\scripts");

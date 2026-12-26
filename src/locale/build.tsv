@@ -2016,7 +2016,9 @@ VISE 只保留 256 个不同内部名，另有	VISE keeps 256 unique IDs. Anothe
 配置文件超过 2 MiB，未读取	Skipped configuration file larger than 2 MiB
 行存在多余资源、重复项或错误编号。此处仅核对单车的启动清单	rows have extra resources, duplicates or invalid IDs. This check covers one vehicle's startup manifest only
 · 游戏	· Game
-本版对照 VISE 0.9.0 与游戏 1.0.2.1，其他组合尚未验证	Tested with VISE 0.9.0 and game 1.0.2.1. Other combinations unverified
+预检支持 VISE	Preflight supports VISE
+游戏版本需为	Use game version
+VISE 清单缺少有效的版本或游戏版本。	The VISE manifest needs valid VISE and game versions.
 请选择替换或新增，填写 1–48 个小写英文字母、数字或下划线组成的内部名	Choose Replace or Add and enter an ID of 1–48 lowercase letters, digits or underscores
 内部名占用原车、精度档或系统保留名称。请另选新名字，保留原车	ID conflicts with a stock vehicle, LOD or reserved name. Choose a new name to preserve the stock vehicle
 未在 1.0.2.1 的 327 个原车槽位中找到该名称。请使用原车内部名	Name missing from the 327 stock slots in 1.0.2.1. Use a stock vehicle ID

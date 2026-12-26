@@ -19,7 +19,8 @@ namespace Workshop {
             "LICENSE", @"licenses\D3D12MA-LICENSE.txt", @"licenses\D3D12MA-NOTICES.txt", @"licenses\VI-Ultrawide-CREDITS.txt"
         };
         static readonly string[] Runtime = {
-            "README.md", "CHANGELOG.md", @"licenses\VISE.txt", @"D3D12\LICENSE.txt", @"D3D12\LICENSE-CODE.txt",
+            "README.md", "CHANGELOG.md", @"licenses\VISE.txt", @"licenses\vicehook.txt", @"licenses\Luau.txt",
+            @"D3D12\LICENSE.txt", @"D3D12\LICENSE-CODE.txt",
             @"plugins\vise-textures.asi", @"plugins\vise-menu.asi"
         };
         static readonly string[] GraphicsRuntime = {
@@ -111,6 +112,16 @@ namespace Workshop {
             return files;
         }
 
+        // Both managed creation paths write these defaults in a fresh stage.
+        // Reusing a saved garage leaves its INIs alone.
+        static Dictionary<string,string> ManagedViseConfigs(){
+            return new Dictionary<string,string>(Same){
+                {"vise.ini","[vise]\r\ntick_hz=60\r\ngame_tick=frame\r\nlog_level=info\r\nenable_luau_watch=false\r\n"+
+                    "enable_plugin_watch=false\r\nenable_save_blob=false\r\nplugins_dir=plugins\r\n"},
+                {"vise-vfs.ini","[vfs]\r\nenabled=true\r\nmods_dir=mods/rpf\r\nallow_rpf_overrides=false\r\n"+
+                    "enable_stream_overrides=true\r\nstream_dir=mods/stream\r\nlog_redirects=true\r\n"}
+            };
+        }
         static void PrepareConfig(Report d, string stage, string target, Report progress, bool inheritWarm, bool import=false, bool setupMenu=false) {
             JsonMap source = ReadMap(ConfigPath(d.pair.runner));
             if(d.canBootstrap){
@@ -141,10 +152,7 @@ namespace Workshop {
             if(picture!=null)picture.Publish();
             Atomic(Join(stage,Config), Json.Serialize(settings));
             Atomic(Join(stage,"vodka-portable.txt"),"");
-            Atomic(Join(stage,"vise.ini"), "[vise]\r\ntick_hz=60\r\ngame_tick=frame\r\nlog_level=info\r\nenable_luau_watch=false\r\n" +
-                "enable_plugin_watch=false\r\nenable_save_blob=false\r\nplugins_dir=plugins\r\n");
-            Atomic(Join(stage,"vise-vfs.ini"), "[vfs]\r\nenabled=true\r\nmods_dir=mods/rpf\r\nallow_rpf_overrides=false\r\n" +
-                "enable_stream_overrides=true\r\nstream_dir=mods/stream\r\nlog_redirects=true\r\n");
+            foreach(var item in ManagedViseConfigs())Atomic(Join(stage,item.Key),item.Value);
             var meta=new JsonMap {
                 {"version",1},{"source",import?"":d.pair.runner},{"originalData",d.data},{"originalCache",d.cache},
                 {"snapshot",progress!=null ? Stamp(progress.save) : ""},{"warm",inheritWarm ? "inherit" : "fresh"},
@@ -180,7 +188,10 @@ namespace Workshop {
 
         static Report Isolate(string home, Report d, bool inheritSave, bool inheritWarm, bool setupMenu=false, Trial garageTransfer=null) {
             Require(d != null && d.ready && d.portable && !d.isolated && d.data != "",
-                "请先选择已配置的便携环境和 VISE 0.9.0。");
+                LocalText("请先选择已配置的便携环境和支持的 VISE 版本。",
+                    "Choose a configured portable installation with a supported version of VISE."));
+            var release=ManagedVise(d.pair.runner);
+            Require(release.Version==d.viseVersion,ReviewVise);
             Require(!TrialBusy(), "请先退出游戏并关闭启动器，再创建独立试车环境。");
             string runners = Join(home,"drives");
             Folder(home,"drives");
@@ -205,9 +216,12 @@ namespace Workshop {
                 Require(!TrialBusy() && ProgressMatches(progress,saves,Join(stage,"data")) &&
                     LatestSave(Join(stage,"data")) == expectedSave,"检测到游戏活动或存档变动，请退出游戏后重试。");
                 Require(Unchanged(d,Scan(d.pair.game,d.pair.runner)) && Local(stage) != "" && Local(final) != "", "试车目录已变更。");
+                Require(ManagedVise(d.pair.runner).Version==release.Version && HostParts.Complete(stage,release) &&
+                    !TrialBusy(),ReviewVise);
                 Directory.Move(stage,final);
                 var result = Scan(d.pair.game,final);
-                Require(result.ready && result.isolated && SameBuild(result,d) && result.save == expectedSave && Same.Equals(result.data,Join(final,"data")),
+                Require(result.ready && result.isolated && result.viseVersion==release.Version &&
+                    SameBuild(result,d) && result.save == expectedSave && Same.Equals(result.data,Join(final,"data")),
                     "独立试车环境未通过回读核验，保留之前的启动配置。");
                 return result;
             } catch {

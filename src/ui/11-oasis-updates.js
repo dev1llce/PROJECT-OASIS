@@ -5,16 +5,16 @@
  const en=V.i18n.locale==='en',t=(zh,english)=>en?english:zh;
  // Keep the installed release readable offline and after an update check.
  // The shorter feed summary belongs only to the available update.
- const title=t('导入带外部贴图的 GLB','Import GLBs with separate textures');
+ const title=t('支持 VISE 0.9.0 和 1.0.1','VISE 0.9.0 and 1.0.1 support');
  const sections=[
-   [t('模型和贴图分开存放？','Textures in a separate folder?'),
-    t('点「导入车辆 → 选择文件夹」，选择同时包含 GLB 和贴图的目录，或直接拖入整个文件夹。保留原来的子目录结构。已内嵌贴图的 GLB 仍可直接打开。','Choose Import vehicle → Choose folder, or drop the folder that contains the GLB and its textures. Keep the original subfolders. You can still open a GLB with embedded textures directly.')],
-   [t('已经选了单个 GLB？','Already picked the GLB?'),
-    t('如果模型还需要图片，工坊会列出文件名。在提示里点「选择文件夹」即可继续。若有同名图片，请只选这辆车的目录，或恢复原来的文件路径。','OASIS lists any images the model still needs. Choose the folder from that prompt to continue. If several images share a name, select just this car’s folder or restore the original paths.')],
-   [t('保存后只需带走作品','Save one portable project'),
-    t('匹配到的 PNG、JPEG 和 WebP 会嵌入作品副本，原文件保持不变。保存后可单独打开 .oasis。模型和贴图合计上限为 210 MiB。','OASIS embeds the matching PNG, JPEG and WebP files in a copy, leaving the originals untouched. After saving, you can reopen the .oasis file on its own. The combined GLB limit is 210 MiB.')],
-   [t('哪些情况需要处理？','When a texture still needs attention'),
-    t('工坊只读取你选择的本地文件。缺失的图片需要补回。DDS、TGA 等格式请先转换并更新模型中的引用。没有图片引用的模型需要先在建模工具中指定贴图。','OASIS only reads files you select locally. Restore missing images. For DDS or TGA, convert the image and update its reference in the model. If the model has no image references, assign its textures in a modelling tool first.')]
+   [t('已有车库继续使用原版本','Your existing garage stays on its version'),
+    t('更新工坊会保留原有的 VISE、已安装车辆和启用状态。想试用另一个版本时，请使用独立运行目录。','Updating OASIS keeps your VISE version, installed vehicles and enabled choices. Use a separate runner folder to try a different version.')],
+   [t('新建车库时核对版本','Check the version during setup'),
+    t('Windows 版沿用来源目录中识别到的版本。新的独立车库在来源未安装 VISE 时默认使用 1.0.1。新车库可能需要重新预热。','On Windows, a new managed garage uses the version detected in the source folder. If VISE is absent, it defaults to 1.0.1. A new garage may need to build its own shader cache.')],
+   [t('检查贴图加载','Check texture loading'),
+    t('工坊按 VISE 版本查找贴图资源。遇到组件混用或贴图表未切换时，请查看配置提示和本次启动日志。','OASIS checks texture paths for your VISE version. Review the setup warnings and session log if components are mixed or the texture table did not switch.')],
+   [t('兼容清单自动更新','Automatic compatibility checks'),
+    t('Windows 版每 24 小时最多检查一次签名清单，验证通过的新增记录在下次启动时生效。不会自动升级 VISE。离线仍可使用已知版本。','On Windows, OASIS checks the signed list at most once every 24 hours. Verified additions apply on the next launch. VISE stays on your chosen version, and known versions still work offline.')]
  ];
  let host=false,checking=false,installing=false,repairing=false,status='',failure='',offer=null,percent=0;
  const busy=()=>checking||installing||repairing;

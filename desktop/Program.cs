@@ -9,7 +9,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle(Workshop.Profile.AppTitle)]
 [assembly: AssemblyCompany("zzXTion")]
 [assembly: AssemblyDescription("PROJECT OASIS · by zzXTion")]
-[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.1.2.0")]
 [assembly: AssemblyProduct(Workshop.Profile.AppTitle)]
 namespace Workshop
 {
@@ -70,6 +70,7 @@ namespace Workshop
         }
         public Shell(string folder,string[] args) {
             home=folder;
+            ViseCatalog.Initialize(home);
             bridge=new Bridge(home,args);
             var releases=new OasisUpdates(home);
             bridge.CheckUpdate=manual=>Task.Run(()=>releases.Check(manual));

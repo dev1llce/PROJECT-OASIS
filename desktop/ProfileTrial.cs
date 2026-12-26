@@ -34,6 +34,7 @@ namespace Workshop {
         }
         sealed class Trial {
             public string token=Guid.NewGuid().ToString("N"),id,previousData,previousCache,sourceFiles,targetFiles;
+            public string viseVersion;
             public Report source,target,garage;
             public string garageFiles;
             public bool hasWarm,hasSave,packages,link,needD3D,garageSkipped;
@@ -134,6 +135,9 @@ namespace Workshop {
                 if(t.target!=null)Require(InitialTrial(t.target,d) || Unchanged(PreferenceSource(home,t.target),d),
                     "来源路径或版本已改变。请改选已有的独立车库，原存档和缓存会保留。");
             }
+            // A linked source supplies preferences and saves only. An existing
+            // garage owns its original runtime even if the source has upgraded.
+            t.viseVersion=t.target==null?ManagedVise(d.pair.runner).Version:t.target.viseVersion;
             t.needD3D=t.packages && t.target==null && !Setup.LocalD3D(d.pair.runner);
             t.config=t.source==null?"":ConfigPath(t.source.pair.runner);
             JsonMap meta=t.target==null?null:ReadMap(Join(t.target.pair.runner,"workshop-profile.json"));
@@ -155,7 +159,7 @@ namespace Workshop {
             var stats=t.source==null||t.source.canBootstrap?null:Prefs.Inventory(t.source);
             Offered=t;
             return new {
-                t.token, existing=t.target!=null, t.hasSave, t.hasWarm,
+                t.token, t.viseVersion, existing=t.target!=null, t.hasSave, t.hasWarm,
                 packages=t.target==null && t.packages,t.needD3D,t.link,stats,
                 canLink=t.target!=null && t.source==null && meta!=null && Get(meta,"source")=="" && Get(meta,"importRunner")=="",
                 sourceConfig=t.config,sourceData=t.source==null?"":t.source.data,sourceCache=t.source==null?"":t.source.cache,
@@ -173,7 +177,8 @@ namespace Workshop {
             };
         }
         static bool Unchanged(Report before,Report after) {
-            return before==null ? after==null : SameBuild(before,after) && before.initialConfig==after.initialConfig && before.pair.Equal(after.pair)
+            return before==null ? after==null : SameBuild(before,after) && before.viseVersion==after.viseVersion &&
+                before.initialConfig==after.initialConfig && before.pair.Equal(after.pair)
                 && Same.Equals(before.data,after.data) && Same.Equals(before.cache,after.cache) && before.save==after.save;
         }
         static void ApplyTrial(string home,JsonMap args) {
@@ -182,7 +187,7 @@ namespace Workshop {
             Require(old!=null && Get(args,"token")==old.token && Draft.id==old.id,"试车配置已变更，请重新检测。");
             var t=DescribeTrial(home,Draft,old.link?old.source:null);
             Require(Unchanged(old.source,t.source) && Unchanged(old.target,t.target) && old.sourceFiles==t.sourceFiles && old.targetFiles==t.targetFiles &&
-                t.packages==old.packages && t.needD3D==old.needD3D && t.link==old.link && Same.Equals(old.config,t.config) &&
+                t.viseVersion==old.viseVersion && t.packages==old.packages && t.needD3D==old.needD3D && t.link==old.link && Same.Equals(old.config,t.config) &&
                 t.previousData==old.previousData && t.previousCache==old.previousCache,
                 "存档或配置刚刚发生变化，请重新检测并确认。");
             string save=Get(args,"save"),warm=Get(args,"warm");
@@ -283,7 +288,8 @@ namespace Workshop {
                 Atomic(record,Json.Serialize(meta));wroteMeta=true;
                 if(warm!="keep" || save!="keep"){Atomic(config,Json.Serialize(cfg));wroteConfig=true;}
                 var updated=Scan(d.pair.game,root);
-                Require(updated.ready && updated.isolated && SameBuild(updated,d) && Same.Equals(updated.data,data) && Same.Equals(updated.cache,cache)
+                Require(updated.ready && updated.isolated && updated.viseVersion==t.viseVersion && SameBuild(updated,d) &&
+                    Same.Equals(updated.data,data) && Same.Equals(updated.cache,cache)
                     && !TrialBusy(),"无法确认试车配置，已保留旧目录。");
                 Confirm(home,updated);
             } catch {

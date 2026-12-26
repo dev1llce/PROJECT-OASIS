@@ -47,18 +47,24 @@ namespace Workshop {
             if(!fields.TryGetValue(key,out value)||!(value is string))throw Invalid();
             return (string)value;
         }
+        // Each consumer must also enforce its own signed format and fields.
+        internal static byte[] SignedBody(byte[] bytes,int limit){
+            if(bytes==null||bytes.Length==0||bytes.Length>limit)throw Invalid();
+            var json=new JavaScriptSerializer{MaxJsonLength=limit,RecursionLimit=4};
+            var envelope=json.Deserialize<Dictionary<string,object>>(Utf8.GetString(bytes));
+            if(envelope==null||envelope.Count!=2)throw Invalid();
+            var body=Convert.FromBase64String(Field(envelope,"payload"));
+            var signature=Convert.FromBase64String(Field(envelope,"signature"));
+            using(var rsa=new RSACryptoServiceProvider(new CspParameters(24){Flags=CspProviderFlags.CreateEphemeralKey})){
+                rsa.ImportCspBlob(Convert.FromBase64String(PublicKey));
+                if(!rsa.PublicOnly||rsa.KeySize!=3072||!rsa.VerifyData(body,"SHA256",signature))throw Invalid();
+            }
+            return body;
+        }
         static Release Verify(byte[] bytes){
-            if(bytes==null||bytes.Length==0||bytes.Length>MaxManifest)throw Invalid();
             try{
+                var body=SignedBody(bytes,MaxManifest);
                 var json=new JavaScriptSerializer{MaxJsonLength=MaxManifest,RecursionLimit=4};
-                var envelope=json.Deserialize<Dictionary<string,object>>(Utf8.GetString(bytes));
-                if(envelope.Count!=2)throw Invalid();
-                var body=Convert.FromBase64String(Field(envelope,"payload"));
-                var signature=Convert.FromBase64String(Field(envelope,"signature"));
-                using(var rsa=new RSACryptoServiceProvider(new CspParameters(24){Flags=CspProviderFlags.CreateEphemeralKey})){
-                    rsa.ImportCspBlob(Convert.FromBase64String(PublicKey));
-                    if(!rsa.PublicOnly||rsa.KeySize!=3072||!rsa.VerifyData(body,"SHA256",signature))throw Invalid();
-                }
                 var fields=json.Deserialize<Dictionary<string,object>>(Utf8.GetString(body));
                 if(Field(fields,"format")!="project-oasis/stable/windows-x64/1"||!(fields["size"] is int))throw Invalid();
                 var r=new Release{Version=Field(fields,"version"),Hash=Field(fields,"sha256"),Size=(int)fields["size"],

@@ -32,13 +32,26 @@ namespace Workshop {
             }
             static readonly Dictionary<string,Package> Packages=new Dictionary<string,Package>{
                 {"d3d",new Package()},
-                {"vise",new Package("letilav0/VISE","0.9.0","VISE-Runner-Bundle-0.9.0-windows-x64.zip","267DC614118ADE7307A99246EAEE01C975920D6EBA5134F08EB2EFDDFF7BCE6D")},
                 {"hook",new Package("0x000NULL/vicehook","0.9.1","ViceHook-0.9.1-windows-x64.zip","0B6C9C6C129CA954ED0A4E02F0C4E2CB16FC832214A157D0A21DC8A090C149A6")}
             };
+            // Manual links use the current selection. A provisioning transaction
+            // always supplies its pinned release, including on cache rechecks.
+            static Package PackageFor(string key,ViseRelease release=null){
+                if(key=="vise"){
+                    release=release??DisplayRelease(Draft);
+                    return new Package("letilav0/VISE",release.Version,release.ZipName,release.ZipHash);
+                }
+                Package p;
+                return Packages.TryGetValue(key,out p)?p:null;
+            }
+            static ViseRelease DisplayRelease(Report d){
+                if(d==null || d.pair==null || String.IsNullOrEmpty(d.pair.runner))return ViseCatalog.Latest;
+                return ViseCatalog.Get(d.viseVersion)??ViseCatalog.Detect(d.pair.runner)??ViseCatalog.Latest;
+            }
             internal const string WebPage="https://developer.microsoft.com/microsoft-edge/webview2/#download-section";
             internal static object Open(string key){
-                string url=key=="webview"?WebPage:
-                    Packages.ContainsKey(key)?Packages[key].Page:"";
+                var package=PackageFor(key);
+                string url=key=="webview"?WebPage:package==null?"":package.Page;
                 Require(url!="","此组件没有可用的下载页。");
                 using(Process.Start(new ProcessStartInfo(url){UseShellExecute=true})){}
                 return new {message="已打开官方发布页。"};
@@ -51,9 +64,8 @@ namespace Workshop {
                         BitConverter.ToString(sha.ComputeHash(file)).Replace("-","")==hash;
                 }catch{return false;}
             }
-            internal static string Fetch(string home,string key){
-                Package p;
-                Require(Packages.TryGetValue(key,out p),"不支持的下载项目。");
+            static string Fetch(string home,string key,Package p){
+                Require(p!=null,"不支持的下载项目。");
                 string folder=Join(home,"Downloads"),target=Join(folder,p.Name);
                 Folder(home,"Downloads");
                 Require(Local(target)!=""&&!Directory.Exists(target),"下载位置不可用。");
@@ -98,11 +110,13 @@ namespace Workshop {
                 }
                 finally{if(IsFile(tmp))File.Delete(tmp);}
             }
-            internal static string PackagePath(string home,string key){
-                return Join(Fetch(home,key),Packages[key].Name);
+            internal static string PackagePath(string home,string key,ViseRelease release){
+                Require(key!="vise" || release!=null,ReviewVise);
+                var p=PackageFor(key,release);
+                return Join(Fetch(home,key,p),p.Name);
             }
             internal static object Download(string home,string key){
-                string path=Fetch(home,key);
+                string path=Fetch(home,key,PackageFor(key));
                 using(Process.Start(new ProcessStartInfo(path){UseShellExecute=true})){}
                 return new {message="已校验并打开下载目录。请按官方说明配置，完成后重新检测。"};
             }
@@ -110,7 +124,9 @@ namespace Workshop {
                 if(d==null || d.locked)return false;
                 if(d.canBootstrap)return true;
                 return ImportSource(d)&&(!d.ready||!d.portable||
-                    !Has(d.pair.runner,@"plugins\vise-textures.asi")||!Has(d.pair.runner,@"D3D12\D3D12Core.dll"));
+                    !Has(d.pair.runner,@"plugins\vise-textures.asi")||!Has(d.pair.runner,@"D3D12\D3D12Core.dll")||
+                    !Has(d.pair.runner,@"profiles\1.0.2.1.json")||!Has(d.pair.runner,@"profiles\natives.1.0.2.1.json")||
+                    (d.viseVersion==ViseCatalog.Legacy.Version && !ViseCatalog.Legacy.Matches(d.pair.runner,"vise-bundle.json")));
             }
             internal const string D3DCoreHash="70A6D47D335B4A15180544C01A35B84474522A369DC582D85FE057313A3AEAA0";
             internal const string D3DLicenseHash="C30B054818F141F016901BBB6260069BED3BDB0EE30BBAD52F389258EC1A50AF";
@@ -122,10 +138,11 @@ namespace Workshop {
             }
             internal static object Describe(string home,Report d,bool saved,bool busy){
                 string root=d.pair.runner;
+                var release=DisplayRelease(d);
                 var items=new List<object>();
                 Action<string,string,string,string,bool,string> add=(key,label,status,detail,install,text)=>{
-                    Package p;
-                    bool pkg=Packages.TryGetValue(key,out p);
+                    var p=PackageFor(key,release);
+                    bool pkg=p!=null;
                     bool download=pkg&&status!="ready"&&status!="optional";
                     bool cached=download&&Valid(Join(home,@"Downloads\"+p.Name),p.Hash);
                     items.Add(new {key,label,status,detail,install,actionText=text,link=pkg||key=="webview"||key=="d3d",download,cached});
@@ -140,7 +157,8 @@ namespace Workshop {
                 bool textures=Has(root,@"plugins\vise-textures.asi");
                 add("vise","VISE",d.hasVise&&textures&&d.streamIssue==""?"ready":d.hasVise?"blocked":"missing",
                     d.streamIssue!=""?d.streamIssue:d.hasVise&&textures?"流式加载与贴图组件已找到。":
-                    "需要 0.9.0 的流式与贴图组件。使用启动器配置，勿直接覆盖已有模组。",false,"");
+                    LocalText("需要 VISE "+release.Version+" 的流式与贴图组件。使用启动器配置，勿直接覆盖已有模组。",
+                        "The streaming and texture plugins for VISE "+release.Version+" are required. Use launcher setup to preserve existing mods."),false,"");
                 var dir=Join(root,"mods");
                 bool hook=Valid(Join(dir,Vice.Hook),HookHash),modern=Valid(Join(dir,Vice.Menu),MenuHash);
                 bool eligible=saved&&d.ready&&d.isolated&&!d.locked;

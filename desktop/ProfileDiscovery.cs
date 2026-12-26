@@ -183,7 +183,7 @@ namespace Workshop {
             // Keep the other mode selectable without importing any launcher files.
             var alternate=prior!=null && prior.direct!=d.directVise ? prior : ReadPair(Child(selection,"alternate"));
             Atomic(Settings(home), Json.Serialize(new {game = d.pair.game, runner = d.pair.runner, d.data, d.cache,
-                mode=d.directVise?"vise":"standard",layout=d.directLayout,menuTarget,d.pair.menuRoot,d.pair.hostPath,d.pair.hostHash,
+                mode=d.directVise?"vise":"standard",layout=d.directLayout,d.viseVersion,menuTarget,d.pair.menuRoot,d.pair.hostPath,d.pair.hostHash,
                 alternate=alternate==null?null:new{alternate.game,alternate.runner,alternate.menuRoot,alternate.hostPath,
                     alternate.hostHash,mode=alternate.direct?"vise":"standard"}}));
             Session=null;

@@ -4,8 +4,15 @@
  if(!D.available)return;
  const {btn}=D;
  const localNote='独立车库会复制所选环境的运行文件，原目录保持不变。';
- const packageNote=t=>t.needD3D===false?'将下载并核验 VISE 0.9.0，沿用本机的 Direct3D 12。':
-   '将下载并核验 VISE 0.9.0 和 Direct3D 12，在新车库启用原生模组并安装 F4 菜单。';
+ // The trial token selects the kit. The source runner may use a different version.
+ const viseLabel=t=>typeof t.viseVersion==='string'&&/^\d+\.\d+\.\d+$/.test(t.viseVersion)?'VISE '+t.viseVersion:'VISE';
+ function packageNote(t,quick=false){
+   const name=viseLabel(t),en=V.i18n.locale==='en';
+   if(t.needD3D===false)return en?'OASIS will download and verify '+name+' and use your local copy of Direct3D 12.':
+     '将下载并核验 '+name+'，沿用本机的 Direct3D 12。';
+   const note=en?'OASIS will download and verify '+name+' and Direct3D 12.':'将下载并核验 '+name+' 和 Direct3D 12。';
+   return quick?note:note+(en?' The new garage will have native mods enabled and the F4 menu installed.':'新车库将启用原生模组并安装 F4 菜单。');
+ }
  function picker(key,name,values,selected,prefix='dw'){
    return `<label class="dw-label">${name}<select id="${prefix}-${key}">${values.filter(Boolean).map(([id,text])=>
      `<option value="${id}" ${id===selected?'selected':''}>${esc(text)}</option>`).join('')}</select></label>`;
@@ -108,5 +115,5 @@
    $('#busy span').textContent=t.packages?'正在核验 VISE 和 Direct3D 12，准备独立试车环境…':warm.value==='inherit'?'正在复制并核对预热缓存，可能需要几分钟…':'正在核对试车环境和存档…';
    return D.call('profile.isolate',{token:t.token,warm:warm.value,save:save.value});
  }
- D.trial={choices,bind,applyTrial,savePicker,garageInfo};
+ D.trial={choices,bind,applyTrial,savePicker,garageInfo,viseLabel,packageNote};
 })();

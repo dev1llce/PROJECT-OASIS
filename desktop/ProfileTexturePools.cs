@@ -4,10 +4,9 @@ using System.Security.Cryptography;
 
 namespace Workshop {
     internal static partial class Profile {
-        // VISE v0.9.0, plugins/vise-textures/src/runtime.cpp find_game_root:
-        // exe_dir/data/ttdb wins over the sibling game. VODKA's dataDir is a
-        // save slot, not the texture root. Never write to the shared sibling.
-        static class TexturePools {
+        // VODKA's dataDir is a save slot, not the texture root. Only the
+        // confirmed runner can receive a local copy of a verified pool.
+        static partial class TexturePools {
             // Two known 1.0.2.1 bases. The extended index retains the stock
             // entries and adds 14 historical material keys. Never derive the
             // expected size or digest from a car bundle.
@@ -51,41 +50,53 @@ namespace Workshop {
                     return pool;
                 }
             }
-            static Pool Inspect(Report d,out bool ready) {
-                ready=true;
-                if(d!=null&&d.directVise){
-                    Require(d.ready&&!d.locked,Unsafe);
-                    string root=d.pair.runner;
-                    var sibling=Join(Path.GetDirectoryName(root),"game");
-                    // vise-textures resolves the first *directory*, so a
-                    // partial ttdb tree shadows a complete sibling game.
-                    foreach(var origin in new[]{root,sibling}){
-                        string path=Join(origin,@"data\ttdb");
-                        GarageFile.Safe(path);
-                        if(!Directory.Exists(path))continue;
-                        var file=Join(origin,Vehicles);
-                        Require(Exists(origin),Missing+"\n"+file);
-                        return Verify(file,Same.Equals(origin,d.pair.game)||Same.Equals(origin,sibling));
-                    }
-                    // Only prepare a missing pool in a separate host. Never
-                    // repair the game itself or change a sibling data tree.
-                    Require(d.compatible&&!Same.Equals(root,d.pair.game)&&!Has(root,Master),SourceError);
-                } else {
-                    Require(d!=null && d.ready && d.isolated && !d.locked &&
-                        !Same.Equals(d.pair.runner,d.pair.game),Unsafe);
+            static string LegacyRoot(string root) {
+                // VISE v0.9.0 runtime.cpp find_game_root: the executable
+                // directory wins over its sibling game, even when incomplete.
+                foreach(var origin in new[]{root,Join(Path.GetDirectoryName(root),"game")}){
+                    string path=Join(origin,@"data\ttdb");
+                    GarageFile.Safe(path);
+                    if(Directory.Exists(path))return origin;
                 }
-                string source=Join(d.pair.game,Vehicles);
+                return "";
+            }
+            static bool Modern(Report d) {
+                var release=ViseCatalog.Detect(d.pair.runner);
+                Require(release!=null,ReviewVise);
+                return release.Modern;
+            }
+            static Pool Inspect(Report d,out bool ready,out bool modern) {
+                ready=true;
+                Require(d!=null && d.ready && !d.locked,Unsafe);
+                string root=d.pair.runner,source=Join(d.pair.game,Vehicles);
+                if(!d.directVise)Require(d.isolated && !Same.Equals(root,d.pair.game),Unsafe);
+                modern=Modern(d);
+                if(modern||d.directVise){
+                    string origin=modern?ModernRoot(d):LegacyRoot(root);
+                    if(origin!=""){
+                        string file=Join(origin,Vehicles);
+                        Require(Exists(origin),Missing+"\n"+file);
+                        var effective=Verify(file,Same.Equals(origin,d.pair.game)||!Same.Equals(origin,root));
+                        if(!d.directVise && !Same.Equals(origin,d.pair.game)){
+                            Require(Exists(d.pair.game),Missing+"\n"+source);
+                            Require(Verify(source,true)==effective,Occupied+"\n"+file);
+                        }
+                        return effective;
+                    }
+                    // Never fill in a partial tree or repair an external game.
+                    Require(d.compatible&&!Same.Equals(root,d.pair.game)&&!Has(root,Master),SourceError);
+                }
                 Require(Exists(d.pair.game),Missing+"\n"+source);
                 var pool=Verify(source,true);
-                if(!d.directVise && Exists(d.pair.runner)) {
-                    Require(Verify(Join(d.pair.runner,Vehicles))==pool,Occupied);
+                if(!modern && !d.directVise && Exists(root)) {
+                    Require(Verify(Join(root,Vehicles))==pool,Occupied);
                     return pool;
                 }
                 Require(new DriveInfo(Path.GetPathRoot(d.pair.runner)).AvailableFreeSpace>pool.Bytes,Space);
                 ready=false;
                 return pool;
             }
-            internal static void Preflight(Report d) { bool ready; Inspect(d,out ready); }
+            internal static void Preflight(Report d) { bool ready,modern; Inspect(d,out ready,out modern); }
             static void CheckTarget(string home,Report d) {
                 Require(!TrialBusy(),Vice.Close);
                 var current=Confirmed(home);
@@ -100,8 +111,8 @@ namespace Workshop {
             }
             internal static void Prepare(string home,Report d) {
                 CheckTarget(home,d);
-                bool ready;
-                var pool=Inspect(d,out ready);
+                bool ready,modern;
+                var pool=Inspect(d,out ready,out modern);
                 if(ready)return;
                 string root=d.pair.runner,source=Join(d.pair.game,Vehicles),dest=Join(root,Vehicles);
                 // Stage outside the lookup tree so an interrupted copy can't shadow a good game root.
@@ -117,7 +128,9 @@ namespace Workshop {
                     }
                     Require(Verify(stage)==pool,SourceError);
                     CheckTarget(home,d);
-                    if(d.directVise)Require(!Directory.Exists(Join(root,@"data\ttdb"))&&!Has(root,Master),Occupied);
+                    Require(Modern(d)==modern,ReviewVise);
+                    if(modern)Require(ModernRoot(d)=="",Occupied);
+                    if(modern||d.directVise)Require(!Directory.Exists(Join(root,@"data\ttdb"))&&!Has(root,Master),Occupied);
                     Require(!Exists(root),Occupied);
                     Folder(root,Path.GetDirectoryName(Vehicles));
                     Require(!Exists(root) && Local(stage)!="" && !TrialBusy(),Vice.Close);
@@ -125,6 +138,7 @@ namespace Workshop {
                     created=false;
                     Require(Exists(root),Unsafe);
                     Require(Verify(dest)==pool,Occupied);
+                    if(modern)Require(Same.Equals(root,ModernRoot(d)),Occupied);
                 } catch(IOException e) {
                     throw new InvalidOperationException("无法准备独立车辆贴图库，请检查剩余空间和目录占用。"+e.Message,e);
                 } finally {

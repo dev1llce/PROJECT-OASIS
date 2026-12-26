@@ -8,18 +8,17 @@ namespace Workshop {
         // receive Lua scripts. Plain VISE installs get read-only log tracking.
         static bool HostSessionReady(string home,Report d) {
             if(d==null || !d.directVise || !d.ready || !d.compatible || d.HostPath=="" ||
-               d.requiresSelection || d.directIssue!="" || d.viseVersion!="0.9.0")return false;
+               d.requiresSelection || d.directIssue!="")return false;
             try {
                 string root=d.pair.runner;
                 if(!OwnCopy(home,root) || !CurrentPaths(home,d))return false;
                 var meta=ReadMap(Join(Path.GetDirectoryName(root),HostMeta));
                 object menu;
                 // Existing, verified workshop copies retain recording and
-                // observation. Provisioning a new copy still pins the latest.
+                // observation. A new copy uses the current workshop F4 menu.
                 if(meta==null || !meta.TryGetValue("menu",out menu) || !Object.Equals(menu,true) ||
                     !HostMenuReady(root,true))return false;
-                foreach(string file in new[]{"vise_core.dll","xinput1_4.dll",@"plugins\vise-vfs.asi"})
-                    if(!Setup.Valid(Join(root,file),HostParts.Vise[file]))return false;
+                if(!HostParts.MenuRuntime(root,ViseCatalog.Get(d.viseVersion)))return false;
                 var saved=Saved(home);
                 return d.pair.Equal(saved) && d.pair.hostHash==saved.hostHash && PinnedHost(d) &&
                     Originals.KnownScripts(root);

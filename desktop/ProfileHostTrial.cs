@@ -38,6 +38,7 @@ namespace Workshop {
         }
         sealed class HostOffer {
             internal string id,token,home,frontHash,configStamp,save,data,cache;
+            internal ViseRelease release;
             internal string[] programs,hashes;
             internal bool warm;
         }
@@ -94,12 +95,12 @@ namespace Workshop {
             }
             var save=source.data==""?DateTime.MinValue:LatestSave(source.data);
             bool warm=HasWarm(source);
-            var t=new HostOffer{id=id,home=home,token=Guid.NewGuid().ToString("N"),
+            var t=new HostOffer{id=id,home=home,token=Guid.NewGuid().ToString("N"),release=ManagedVise(root),
                 data=source.data,cache=source.cache,save=save==DateTime.MinValue?"":SaveInventory(source.data),warm=warm,
                 programs=programs,hashes=programs.Select(GarageFile.HashFile).ToArray(),
                 configStamp=HostSettingsStamp(d),frontHash=d.hostStamp==""?"":GarageFile.HashFile(d.HostPath)};
             pendingHost=t;
-            return new{t.token,t.programs,t.data,t.cache,sourceSave=Stamp(save),hasWarm=warm,
+            return new{t.token,t.programs,t.data,t.cache,sourceSave=Stamp(save),hasWarm=warm,viseVersion=t.release.Version,
                 hasD3D=Has(root,@"D3D12\D3D12Core.dll"),hasMenu=HostMenuReady(root)};
         }
         static object PickHostSource(string home,JsonMap args) {
@@ -108,7 +109,8 @@ namespace Workshop {
         }
         static void CheckOffer(Report d,HostOffer t,int index,bool saves) {
             RequireSource(d,t.id);
-            Require(t.configStamp==HostSettingsStamp(d)&&GarageFile.HashFile(t.programs[index])==t.hashes[index] &&
+            Require(t.release.Version==ManagedVise(d.pair.runner).Version &&
+                t.configStamp==HostSettingsStamp(d)&&GarageFile.HashFile(t.programs[index])==t.hashes[index] &&
                 (t.frontHash==""|| (d.hostStamp==HostStamp(d.HostPath)&&GarageFile.HashFile(d.HostPath)==t.frontHash)) &&
                 (!saves||SaveInventory(t.data)==t.save),ChangedHost);
             if(t.frontHash!="")PinHost(d,RecheckDirect(d,d.pair.game,d.pair.menuRoot));
@@ -167,7 +169,7 @@ namespace Workshop {
                 stage=Join(parent,id+".tmp"),final=Join(parent,id+".vi"),bin=Join(stage,"bin"),target=Join(final,"bin");
             string runtime=Path.GetFileName(t.programs[index]);
             var plan=new Dictionary<string,string>(Same){{Join("bin",runtime),t.programs[index]}};
-            foreach(var name in GraphicsRuntime.Concat(RunnerLicenses).Concat(HostComponentFiles(source,d3d)).Distinct(Same))
+            foreach(var name in GraphicsRuntime.Concat(RunnerLicenses).Concat(HostComponentFiles(source,t.release,d3d)).Distinct(Same))
                 if(Has(source,name))plan[Join("bin",name)]=Join(source,name);
             if(saves)AddSaves(t.data,plan);
             Require(plan.Values.All(IsFile)&&new DriveInfo(home.Substring(0,3)).AvailableFreeSpace>
@@ -179,7 +181,7 @@ namespace Workshop {
             var picture=Prefs.ForSlot(Join(stage,"data"),t.data,null);
             if(picture!=null)picture.Publish();
             string front=CopyFront(d,t,stage,final,runtime);
-            using(HostComponentStage(home,stage,bin)){HostComponents(bin,d3d,menu);}
+            using(HostComponentStage(home,stage,bin,t.release)){HostComponents(bin,d3d,menu);}
             CheckOffer(d,t,index,saves);
             Require(!saves||SaveInventory(Join(stage,"data"))==t.save,ChangedHost);
             Require(GarageFile.HashFile(Join(bin,runtime))==t.hashes[index]&&
@@ -188,7 +190,7 @@ namespace Workshop {
             Require(Local(stage)==stage&&Local(final)==final&&!Directory.Exists(final),ChangedHost);
             Directory.Move(stage,final);
             var copy=WithHost(ScanVise(d.pair.game,target),front,"");
-            Require(OwnCopy(home,target)&&copy.ready,ReviewVise);
+            Require(OwnCopy(home,target)&&copy.ready&&copy.viseVersion==t.release.Version,ReviewVise);
             if(front!="")PinHost(copy,copy);
             // Creation and activation are separate. The player can inspect the
             // new paths and menu target before changing their saved profile.

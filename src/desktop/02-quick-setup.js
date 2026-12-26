@@ -50,7 +50,8 @@
        '<p>'+t('未找到可复制的存档。副本数据目录将不含游戏进度。','No compatible save found. The new data folder will contain no saved progress.')+'</p>')+
      (offer.hasWarm?opt('warm',t('复制兼容的预热缓存，可能需要数 GB 空间','Copy compatible caches. This may take several GB.'),previous.warm):'')+
      '</section><aside class="dw-card qs-next"><h2>'+t('仅写入新副本','New copy only')+'</h2><p>'+
-     t('复制所选运行程序，核验并补齐 VISE 0.9.0。缺少的组件会从上游下载。保留原配置、存档和模组。','Copy the selected runner and verify VISE 0.9.0. Missing components will be downloaded from upstream. Your original settings, saves and mods stay intact.')+'</p>'+
+     t('复制所选运行程序，核验并补齐 ','Copy the selected runner and verify ')+D.trial.viseLabel(offer)+
+     t('。缺少的组件会从上游下载。保留原配置、存档和模组。','. Missing components will be downloaded from upstream. Your original settings, saves and mods stay intact.')+'</p>'+
      opt('d3d',t('准备 Direct3D 12','Prepare Direct3D 12'),previous.d3d??offer.hasD3D)+
      opt('menu',t('安装工坊 F4 菜单和 ViceHook，需要支持原生模组','Install the workshop F4 menu and ViceHook. Requires native mod support.'),previous.menu??offer.hasMenu)+
      '<p>'+t('请在启动器中确认使用副本的运行程序、数据和缓存目录。启动器无法自动关联时，需要手动选择副本。','Confirm the copied runner, data and cache paths in your launcher. If automatic linking is unavailable, select the copy manually.')+'</p>'+
@@ -161,10 +162,11 @@
        ${line(game,'GTA6 · '+(p.gameVersion||'1.0.2.1'),p.game||p.gameSource==='conflict'||p.gameChoices?.length?gameLocation(p):'普通模型替换可跳过',change('chooseGame'))}
        ${gamePicker(p)}
        ${line(p.hasVise&&!p.streamIssue,'VISE · '+(p.viseVersion||'版本未确认'),path(p.runner)||'尚未找到',change('chooseVise'))}
+       ${D.viseVersions?.length?'<p class="qs-origin">'+t('兼容清单 · ','Supported versions · ')+esc(D.viseVersions.join(' / '))+'</p>':''}
        ${hostLine}
        ${line(ready,'替换原车',esc(p.streamIssue||(!ready?'待配置':'流式加载已开启')))}
        ${line(D.viseAddons(p),'独立新增',esc(p.directIssue||(!D.viseAddons(p)?'待配置':'可登记独立车辆')))}
-       ${line(p.directTextures,'vise-textures · 可选',esc(item(p,'textures')?.detail||(p.directTextures?'已就绪':'未检测到')))}
+       ${line(p.directTextures&&(!item(p,'textures')||item(p,'textures').status==='ready'),'vise-textures · 可选',esc(item(p,'textures')?.detail||(p.directTextures?'已就绪':'未检测到')))}
        ${line(p.hasMenu,'VISE 菜单 · 可选',p.hasMenu?'已检测到菜单文件':'未检测到菜单文件，不影响安装车辆。')}
        ${p.warning&&!([p.streamIssue,p.directIssue].includes(p.warning))?'<p class="dw-warn">'+esc(p.warning)+'</p>':''}
      </section>
@@ -290,7 +292,7 @@
      return [t.existing?'使用已有车库':'创建独立车库',
        (D.canBootstrap(p)?'<p>'+D.bootstrapNote+'</p>':'')+
        save+(!t.existing?'<p>将复制本机启动器运行文件，在独立副本中启用原生模组。原目录和存档保持不变。</p>':'')+
-       (t.packages?t.needD3D===false?'<p>将下载并核验 VISE 0.9.0，沿用本机的 Direct3D 12。</p>':'<p>将下载并校验 VISE 0.9.0 和 Direct3D 12。</p>':'')+
+       (t.packages?'<p>'+D.trial.packageNote(t,true)+'</p>':'')+
        '<p>自动检查并按需安装内置 ViceHook 和 F4 工坊菜单。插件会随游戏加载。</p>'+
        btn('quickApply','开始配置','settings-2','primary wide',askSave(t))];
    }
