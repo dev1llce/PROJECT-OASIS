@@ -8,6 +8,7 @@ const optical=/glass|lens|(?:^|[ _-])gls(?:[ _-]|$)|透镜|灯罩|灯玻璃/i;
 const source=/emiss|lights?[_ -]?(?:source|mask)|lmask|emitter|led\b|发光|灯芯/i;
 const fixture=/lamp|headlight|taillight|foglight|sidemarker|indicator|车灯|透镜|灯罩|灯芯|前灯|大灯|尾灯/i;
 const windowName=/window|windshield|windsheild|windscreen|sunroof|玻璃窗|车窗|天窗|挡风/i;
+const rearGlassName=/(?:^|[^a-z0-9])rear[ ._-]*glass(?:$|[^a-z0-9])/i;
 const forbidden=/interior|dashboard|mirror|instrument|gauge|decal|sticker|badge|emblem|grille|platelight|仪表|后视镜|贴花|车标|牌照灯/i;
 const protectedNode=/^(?:wheel_|steering|mirror_|window_|windscreen|plate_|seat_)/;
 const key=(b,k)=>(b[k]+b[k+3])/2;
@@ -200,11 +201,16 @@ function prepare(parts,bounds,input,isLens,editor){
       whole('cover','optical');continue;
     }
     const chunks=pieces(p),selected=[];
+    // A name alone cannot distinguish a wide tail lens from a rear pane.
+    // Use the glazing pass's label exclusions and geometry before projection.
+    const rear=!manual&&p.role==='玻璃'&&!fixture.test(name)&&
+      (window||rearGlassName.test(p.name)||rearGlassName.test(p.material))
+      ?require('./glass-panes.cjs').rearScreenIslands(p,chunks,[width,length,height]):null;
     const opticalGroup=!window&&p.role==='车灯'&&optical.test(name)&&(!solid(p)||p.alpha<.9);
     const canSplitEmitter=p.role==='车灯'&&!window&&!optical.test(name)&&p.alpha<.85&&chunks.length>1;
     for(const q of chunks){
       const b=q.bounds;
-      if(!end(b))continue;
+      if(!end(b)||rear?.has(q))continue;
       if(window&&(span(b,0)>.42*width||span(b,2)>.21*height||
         Math.abs(key(b,1)-key(bounds,1))<.34*length||span(b,1)>.15*length))continue;
       if(opticalGroup){selected.push(q);continue}

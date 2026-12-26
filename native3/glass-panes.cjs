@@ -46,12 +46,36 @@ function orient(p,name,side){
   const normals=(normal<0)!==!!side?p.normals.map(x=>-x):p.normals;
   return {...p,link:name,pane:name,paneSide:side,indices,normals,paintable:false,doubleSided:false,keep:true};
 }
+function paneAllowed(p){
+  return !p.auxiliaryDoor&&!p.fixedGlass&&p.role==='玻璃'&&/^(chassis|door_[dp]side_[fr]|window_[lr][fr]|windscreen(_r)?)$/.test(p.link)&&
+    !/frame|seal|rubber|gasket|trim|mirror|light|lamp|lens|badge|emblem|blackglass|defrost|_edge|车灯|密封|窗框|车标|后视镜/i.test(p.name+' '+p.material);
+}
+function dividedScreen(p,islands,dimensions,cabin){
+  return islands?.length===2&&candidate(p,dimensions,cabin)?.startsWith('windscreen')&&
+    islands.every(q=>q.bounds[3]-q.bounds[0]>.12*dimensions[0]&&q.bounds[0]*q.bounds[3]>0&&
+      Math.abs(center(q.bounds,1)-center(p.bounds,1))<.04);
+}
+// The cover pass runs before classify. A shared primitive may still contain
+// lens islands, so look for a single pair meeting at the centre divider.
+function rearScreenIslands(p,islands,dimensions){
+  if(!paneAllowed(p)||p.link!=='chassis')return;
+  const [width,,height]=dimensions;
+  const keep=new Set(islands.filter(q=>candidate(q,dimensions)==='windscreen_r'));
+  const halves=islands.filter(({bounds:b})=>b[0]*b[3]>0&&b[3]-b[0]>.12*width&&
+    Math.min(Math.abs(b[0]),Math.abs(b[3]))<.03*width&&center(b,1)<0&&b[5]-b[2]>=.065*height);
+  if(halves.length===2){
+    const [a,b]=halves.map(q=>q.bounds);
+    const bounds=a.map((v,i)=>i<3?Math.min(v,b[i]):Math.max(v,b[i]));
+    if(Math.min(a[5],b[5])-Math.max(a[2],b[2])>=.5*Math.max(a[5]-a[2],b[5]-b[2])&&
+      dividedScreen({...p,bounds},halves,dimensions))for(const q of halves)keep.add(q);
+  }
+  return keep;
+}
 function classify(parts,dimensions,cabin,warnings,verifiedSides=false){
   const groups=new Map(),out=[];
   for(const p of parts){
     const label=p.name+' '+p.material;
-    if(p.auxiliaryDoor||p.fixedGlass||p.role!=='玻璃'||!/^(chassis|door_[dp]side_[fr]|window_[lr][fr]|windscreen(_r)?)$/.test(p.link)||
-      /frame|seal|rubber|gasket|trim|mirror|light|lamp|lens|badge|emblem|blackglass|defrost|_edge|车灯|密封|窗框|车标|后视镜/i.test(label)){
+    if(!paneAllowed(p)){
       out.push(p);continue;
     }
     // Split only connected islands, in build memory. Several importers
@@ -59,9 +83,7 @@ function classify(parts,dimensions,cabin,warnings,verifiedSides=false){
     const islands=V.model.pieces({...p,vertices:p.positions.length/3});
     // A central divider can separate two halves of a single windscreen.
     // Keep the gap in its indexed raster, without treating each half as a door.
-    const splitScreen=islands?.length===2&&candidate(p,dimensions,cabin)?.startsWith('windscreen')&&
-      islands.every(q=>q.bounds[3]-q.bounds[0]>.12*dimensions[0]&&q.bounds[0]*q.bounds[3]>0&&
-        Math.abs(center(q.bounds,1)-center(p.bounds,1))<.04);
+    const splitScreen=dividedScreen(p,islands,dimensions,cabin);
     const pieces=!splitScreen&&islands?.length&&islands.length<=256?islands:[p];
     const candidates=pieces.map(q=>candidate(q,dimensions,cabin));
     if(!candidates.some(Boolean)){out.push(p);continue}
@@ -213,4 +235,4 @@ function checkDoorExtras({gpu,levels},bones,sections,parts){
     });
   });
 }
-module.exports={classify,complete,attachDoorExtras,checkDoorExtras};
+module.exports={classify,complete,attachDoorExtras,checkDoorExtras,rearScreenIslands};
