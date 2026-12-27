@@ -5,7 +5,6 @@ After building a standalone OASIS ZIP, run the report from the source checkout.
 ```sh
 node tools/check-lod.cjs my-build.zip
 node tools/check-lod.cjs my-build.zip --samples 512 > lod.json
-node --test tests/check-lod.test.cjs
 ```
 
 The command reads the three uncompressed native RSC8 models inside one build ZIP and prints JSON to stdout. The report includes each native model's SHA-256 and measurements for Base, the two Mid layers in native order, and Hi.

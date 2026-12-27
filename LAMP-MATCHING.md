@@ -31,7 +31,7 @@
 
 ### 1. 原车数据库
 
-重新扫描同一批 147 款车，保留原来的 2,102 条灯组记录。新增的 [分室库](native3/lamp-cells.json) 从 2,097 组实测灯面推得 3,099 个灯室，有 380 组包含多个灯室。按实体网格确认到 760 组灯壳、1,983 组外罩。6 组外罩的位置存疑，不自动采用。灯室是几何推断，灯点数不代表功率。仅有灯点、归属存疑或没有可靠发光面的记录不作为外形参照。
+原车数据库收录 147 款车的 2,102 条灯组记录。 [分室库](native3/lamp-cells.json) 从 2,097 组实测灯面推得 3,099 个灯室，有 380 组包含多个灯室。按实体网格确认到 760 组灯壳、1,983 组外罩。6 组外罩的位置存疑，不自动采用。灯室是几何推断，灯点数不代表功率。仅有灯点、归属存疑或没有可靠发光面的记录不作为外形参照。
 
 ### 2. 可写入的数据
 
@@ -92,20 +92,3 @@
 发光面、UV、灯罩和挂点来自 GLB。用参考的相对位置确定投射点，碰到孔隙就寻找可用表面，保留独立人工光轴。不会拿从日行带临时裁出的主灯芯反推道路照明。闭合灯带可以参考起始位置、方向和密度，保留原有独立环与断开区域。普通信号灯在模型顶点上依照分布重新采样。开关按两侧共同判断，独立刹车必须有单独的实体灯面，只有相容的共用灯带才能同时承担转向和日行功能。
 
 导出时可在 report.json 的 lamps.match.groups 查看每项的 state、car、score、candidates、effects、reason 和投射原点。工程只保存作者的模式与候选选择。独立新增车生成新的灯点、控制和投射定义。替换模式仍使用目标车原有的灯点和开关。
-
-## 本地复验
-
-在源码根目录用 Node.js 24 运行以下命令。普通构建使用随包特征库。数据库复验需要原始 1.0.2.1 文件，请先将 VW_GAME 设为包含 levels.rpf 与 packs.rpf 的原版目录。
-
-```powershell
-node build.cjs
-node --test tests/lamp-library.test.cjs tests/lamp-match.test.cjs tests/lamp-match-ui.test.cjs
-node tools/build-lamp-library.cjs --check
-node tools/build-lamp-topology.cjs --check
-node --test tests/lamp-diodes.test.cjs tests/lamp-output-122.test.cjs
-node tools/build-lamp-actions.cjs --check
-node tools/build-lamp-glazing.cjs --check
-node --test tests/lamp-actions.test.cjs tests/lamp-cells-121.test.cjs tests/lamp-glazing.test.cjs tests/lamp-layers.test.cjs tests/lamp-photometry.test.cjs tests/lamp-radiance.test.cjs tests/lens-tint-105.test.cjs
-```
-
-三个工具加 --check 只校验，省略参数会重建对应 JSON。重建分室库后，依次执行灯罩工具与 `node tests/lamp-radiance.test.cjs --build` 更新色罩统计。使用本地 Playwright 和 Edge 可运行 `node tests/lamp-match-ui-editor.cjs` 与 `node tests/lamp-match-ui-render.cjs` 核对中英文导入、预览、灯室定位、保存重开和导出。实车样本可由 VW_CLUSTER_GLB 指定。桌面定义回读测试需将 VW_DESKTOP_OPTICS 设为 tests/lamp-photometry-desktop.cs 与桌面程序源码一起编译的测试入口。

@@ -110,9 +110,7 @@ namespace Workshop {
         internal static void Initialize(string home) {
             var feed=new ViseFeed(home);
             active=feed.Read().Releases;
-#if !TEST_BUILD
             System.Threading.Tasks.Task.Run(()=>feed.Refresh());
-#endif
         }
         internal sealed class Snapshot {
             internal readonly int Sequence;

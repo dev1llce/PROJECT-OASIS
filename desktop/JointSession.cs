@@ -62,10 +62,6 @@ namespace Workshop {
                 return registration!=null && registration.Files.TryGetValue(file,out digest) && GarageFile.Hash(bytes)==digest;
             }
             static bool Busy(string root){
-#if TEST_BUILD
-                // The smoke harness runs against inert files in its own temporary home.
-                if(Same.Equals(root,Join(home,@"drives\fixture.vi")))return false;
-#endif
                 return TrialBusy();
             }
             internal static object Change(string root,Func<object> action){

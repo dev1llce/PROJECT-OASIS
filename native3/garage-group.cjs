@@ -100,8 +100,7 @@ function checkRunner(runner,game,textured){
     same(p.modsDir,path.join(runner,'mods'))&&same(p.dataDir,saved.data)&&same(p.cacheDir,saved.cache),
     'Garage profile or active launcher paths have changed');
 }
-// Same entry whitelist as trial-folder. Only the local resource readers supply
-// shared data, never an index, script or table picked from a ZIP.
+// Read shared data from local resources only. Never use an index, script or table from a ZIP.
 function loadJob(input,displayName){
   const file=local(input),s=stat(file);
   assert(/\.zip$/i.test(file)&&s?.isFile()&&s.size>0&&s.size<=512*1024*1024,'Expected an independent ZIP');

@@ -12,7 +12,6 @@ abi.diodeStrip=diode.abi;
 signature.diodeStrip=diode.signature;
 abi.ledFloor=led.abi;
 signature.ledFloor=led.signature;
-const neutral=['5d7a3a87cc19967d',0x5c74c225];
 function validate(name,rule){
   const [offset,len,n,k]=signature[name];
   assert.equal(rule.keys.length,2*k+2);
@@ -22,43 +21,6 @@ function validate(name,rule){
   assert.equal(V.vise.hashBytes(new Uint8Array(Uint32Array.from(rule.keys).buffer)),abi[name]);
   assert(rule.slots.every(x=>!x||(/^[a-f0-9]{16}$/.test(x[0])&&Number.isInteger(x[1]))));
   return len;
-}
-// Only the common shader ABI and values shared by all samples survive.
-// No meshes, vehicle names, resource addresses or car-specific texture handles are saved.
-async function infer(file,ids){
-  assert(new Set(ids).size>=4);
-  const rules={};
-  for(const id of ids){
-    const files=await V.compiler.stockTemplates(file,id);
-    const found=new Set();
-    for(const file of [files[0],files[2]]){
-      const buf=await file.arrayBuffer(),gpu=V.native.fragment.layout(buf).gpu;
-      const b=Buffer.from(buf,16,gpu.byteOffset-16),u=p=>b.readUInt32LE(p),r=p=>{const v=u(p)-0x50000000;assert(!u(p+4)&&v>=0&&v<b.length);return v};
-      const sg=r(r(24)+16),table=r(sg+16);
-      for(let i=0;i<b.readUInt16LE(sg+24);i++){
-        const sh=r(table+8*i),key=effects.find(k=>types[k]===u(sh));
-        if(!key)continue;
-        const [offset,len,n,k]=signature[key],info=r(sh+32),d=r(sh+8),t=r(sh+16);
-        assert.equal(b.readUInt16LE(sh+58),len);assert.equal(t-d,offset);assert.equal(r(d),d+8);
-        const words=(at,count)=>Array.from({length:count},(_,j)=>u(at+4*j));
-        const row={keys:words(info,2*k+2),uniforms:words(d+8,(offset-8)/4),slots:Array.from({length:n},(_,j)=>{
-          const p=t+8*j;if(!u(p))return null;
-          const tag=r(r(p)+48),prefix=r(tag)-5;
-          assert.equal(u(prefix),6);
-          return [b.readBigUInt64LE(tag+8).toString(16).padStart(16,'0'),u(prefix+8)];
-        })};
-        validate(key,row);found.add(key);
-        if(!rules[key])rules[key]=row;
-        else{
-          const prior=rules[key];assert.deepEqual(row.keys,prior.keys);
-          row.uniforms.forEach((v,j)=>{if(v!==prior.uniforms[j])prior.uniforms[j]=0});
-          row.slots.forEach((v,j)=>{if(JSON.stringify(v)!==JSON.stringify(prior.slots[j]))prior.slots[j]=neutral});
-        }
-      }
-    }
-    assert.deepEqual([...found].sort(),effects.slice().sort());
-  }
-  return rules;
 }
 function emit(a,draw,rules,cfg={}){
   const lens=require('./lens-shader.cjs'),tints=lens.shades(cfg.lamps);
@@ -143,13 +105,4 @@ function material(part,level){
     level==='base'?'low':'paint';
   return {index:effects.indexOf(key),effect:types[key]};
 }
-module.exports={infer,emit,material,types};
-if(require.main===module){
-  const fs=require('node:fs'),path=require('node:path');
-  const file=require('../tests/template-fixture.cjs').readLocal();
-  infer(file,['infernus2','emerus','carbonizzare','phoenix','thrax']).then(rules=>{
-    const dir=path.resolve(__dirname,'../local/native3');fs.mkdirSync(dir,{recursive:true});
-    fs.writeFileSync(path.join(dir,'effects.json'),JSON.stringify(rules));
-    console.log('Validated shared shader parameter layouts:',Object.keys(rules));
-  }).catch(e=>{console.error(e);process.exitCode=1});
-}
+module.exports={emit,material,types};

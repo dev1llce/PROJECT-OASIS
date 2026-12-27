@@ -101,7 +101,6 @@ namespace Workshop {
         }
         // A locked or conflicting optional menu must never undo a committed car.
         internal static void SyncAfterChange(string home,string root){
-#if !TEST_BUILD
             if(!MenuAuthorized(home,root))return;
             try {
                 var current=Confirmed(home);
@@ -111,7 +110,6 @@ namespace Workshop {
                 try { GarageFile.Save(MenuNotice(home,root),"VISE 菜单未同步。"+ex.Message); }
                 catch(IOException){} catch(UnauthorizedAccessException){}
             }
-#endif
         }
         static object PublishMenu(string home,string root){
             Require(!GarageStream.Running(root),"请先退出游戏，再更新 VISE 车库。");

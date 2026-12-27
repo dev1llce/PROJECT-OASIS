@@ -30,17 +30,12 @@ namespace Workshop {
         internal bool Fixed;
 
         internal static bool Running(string root="") {
-#if TEST_BUILD
-            // The WebView smoke harness can only mount its own inert fixture.
-            return false;
-#else
             foreach(string name in new []{"vodka","larp","vesper","victory","game_scarlett_master"}) {
                 var list=Process.GetProcessesByName(name);
                 foreach(var process in list)process.Dispose();
                 if(list.Length!=0)return true;
             }
             return root!="" && IsDirect(root) && HostBusy(root);
-#endif
         }
         // VISE 0.9.0 core_config.cpp and vfs_config.hpp both accept keys
         // before the first section. Only VFS has quoted paths and comments

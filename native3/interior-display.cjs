@@ -1,8 +1,6 @@
 'use strict';
 // Opaque interior screens. This effect has two independent samplers and
 // no lamp controller, UV15, lens, projection or exterior lighting state.
-// tools/derive-interior-display.cjs checks the stock declaration, constant
-// offsets, draw state and shared references against the vehicle index.
 const assert=require('node:assert/strict');
 const {effect,signature,abi,rule:layout}=require('./lamp-led.cjs');
 const channels={0:[8,66],1:[4,38],2:[4,33],3:[4,40],4:[4,40],8:[2,0],12:[4,38],17:[8,66]};

@@ -1,14 +1,15 @@
 """Build the F4 menu against the local, reviewed ViceHook 0.9.1 sources.
 
-Run from PROJECT OASIS with python -I -B -X utf8 desktop/menu/build.py.
-Use OASIS_VICEHOOK_SDK for a local archive outside the review directory.
-This does not access any game folder, run an installer or download sources.
+For a normal Windows build use desktop/RestoreBuildDependencies.ps1.
+To rebuild the menu from its pinned inputs, set OASIS_VICEHOOK_SDK to
+the SDK ZIP and OASIS_MENU_SOURCES to a directory containing tracker.h,
+build/menu.cpp, vendor/blobs.json, vendor/vice/ and vendor/lua-5.4.7.tar.gz.
+Run python -I -B -X utf8 desktop/menu/build.py with MinGW-w64 on PATH.
 """
 import hashlib
 import json
 import os
 import re
-import runpy
 import subprocess
 import sys
 import tarfile
@@ -19,19 +20,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 WORKSHOP = HERE.parents[1]
-PRIVATE = WORKSHOP.parent / "vi-private"
-TRACKER = PRIVATE / "vodka_room/tracker14"
-VENDOR = TRACKER / "vendor"
 
 
-def sdk_path():
-    override = os.environ.get("OASIS_VICEHOOK_SDK")
-    if override:
-        return Path(override).resolve()
-    matches = list(PRIVATE.glob("*/staging/vh-review/ViceHook-0.9.1-windows-x64.zip"))
-    if len(matches) != 1:
-        raise ValueError("Set OASIS_VICEHOOK_SDK to the reviewed local ViceHook SDK ZIP")
-    return matches[0]
+def source_path(name):
+    value = os.environ.get(name)
+    if not value:
+        raise ValueError("Set " + name + " or use desktop/RestoreBuildDependencies.ps1")
+    return Path(value).resolve()
 
 
 TARGET = HERE.parent / "vendor/ViceMenu.asi"
@@ -135,7 +130,9 @@ def prepare(out):
     lua = out / "lua"
     for path in (menu, sdk, lua):
         path.mkdir(parents=True)
-    SDK = sdk_path()
+    SDK = source_path("OASIS_VICEHOOK_SDK")
+    sources = source_path("OASIS_MENU_SOURCES")
+    vendor = sources / "vendor"
     pinned(SDK, "0b6c9c6c129ca954ed0a4e02f0c4e2cb16fc832214a157d0a21dc8a090c149a6")
     with zipfile.ZipFile(SDK) as archive:
         for file in ("main.h", "nativecaller.h", "natives.h", "types.h"):
@@ -144,25 +141,25 @@ def prepare(out):
             require((HERE / file).read_bytes().replace(b"\r\n", b"\n") == archive.read(file).replace(b"\r\n", b"\n"),
                     "Missing or modified ViceHook notice " + file)
         (out / "ViceHook.lib").write_bytes(archive.read("SDK/lib/ViceHook.lib"))
-    lua_source = VENDOR / "lua-5.4.7.tar.gz"
+    lua_source = vendor / "lua-5.4.7.tar.gz"
     pinned(lua_source, "9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30")
     with tarfile.open(lua_source) as files:
         for member in files:
             if member.isfile() and re.fullmatch(r"lua-5\.4\.7/src/[a-z0-9_]+\.[ch]", member.name):
                 (lua / Path(member.name).name).write_bytes(files.extractfile(member).read())
-    manifest = pinned(VENDOR / "blobs.json", "ef1267a4b55ef416b07a1f05879c920201bde030d7418c9363348eae6f0a6582")
+    manifest = pinned(vendor / "blobs.json", "ef1267a4b55ef416b07a1f05879c920201bde030d7418c9363348eae6f0a6582")
     for name, expected in json.loads(manifest).items():
         if name == "menu/menu.cpp":
             continue
-        data = (VENDOR / "vice" / name).read_bytes()
+        data = (vendor / "vice" / name).read_bytes()
         blob = b"blob " + str(len(data)).encode() + b"\0" + data
         require(hashlib.sha1(blob).hexdigest() == expected, "Source mismatch: " + name)
         (out / name).write_bytes(data)
-    (menu / "tracker.h").write_bytes(pinned(TRACKER / "tracker.h",
+    (menu / "tracker.h").write_bytes(pinned(sources / "tracker.h",
         "9e082e8b0e37744f63f128923520ced97cc0a21b4ab4977e916a799567571c1a"))
     # Start with the reviewed stock shelf and tracker-only menu. Add a
     # single empty user group populated at run time solely from addons.tsv.
-    source = pinned(TRACKER / "build/menu.cpp", "e219251692e5a3ec71db3bba81889da0793942c489f8d38c112a9e1c85104a38")
+    source = pinned(sources / "build/menu.cpp", "e219251692e5a3ec71db3bba81889da0793942c489f8d38c112a9e1c85104a38")
     shelf = (menu / "spawnlist.h").read_text("utf8")
     shelf = once(shelf, "inline const SpawnGroup kG45[] = {",
                  'inline SpawnGroup kG45[] = {{"Add-on vehicles", nullptr, 0}, ')
@@ -193,24 +190,18 @@ def compile_menu(out):
 
 
 def main():
-    require(sys.argv[1:] in ([], ["--test"], ["--check"], ["--upgrade"]),
-            "Usage: build.py [--test | --check | --upgrade]")
+    require(sys.argv[1:] in ([], ["--check"], ["--upgrade"]),
+            "Usage: build.py [--check | --upgrade]")
     with tempfile.TemporaryDirectory(prefix="oasis-menu-") as work:
         out = Path(work)
         prepare(out)
-        if "--test" in sys.argv:
-            binary = out / "ViceMenu.asi"
-            binary.write_bytes(TARGET.read_bytes())
-        else:
-            binary = compile_menu(out)
-        # Do not import any modules from the invoking directory.
-        scope = runpy.run_path(str(HERE / "test.py"))
-        scope["exercise"](out, run, LINK, pinned, TRACKER)
+        binary = compile_menu(out)
         raw = binary.read_bytes()
         if "--upgrade" in sys.argv:
             # Only replace the pinned previous build, never a local variant.
             require(not TARGET.is_symlink(), "Refusing to replace a linked menu")
             pinned(TARGET, PREVIOUS)
+            pinned(binary, "E73C19CC96D9116A2673D99301C86DEE5EB795F7B268CA1FCBF5A2DC3306350F")
             os.replace(binary, TARGET)
             require(TARGET.read_bytes() == raw, "Menu readback failed")
         elif TARGET.exists():

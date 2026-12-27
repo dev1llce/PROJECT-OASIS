@@ -205,12 +205,6 @@ namespace Workshop
             }finally{if(exclusive){Important=false;requests.Release();}}
         }
         object Dispatch(string method, Dictionary<string,object> a) {
-#if TEST_BUILD
-            if(method.StartsWith("profile.setup")||method=="profile.launch"||method=="profile.openHost"||method=="profile.isolate"
-                ||method=="profile.mergePreferences"||method=="profile.syncViseMenu"||method=="profile.hostMenuUpgrade")throw new Exception("No external actions in a test build");
-            if(method=="fixture.size")return new FileInfo(Smoke.Model).Length;
-            if(method=="fixture.read")return Read(Smoke.Model,a);
-#endif
             switch(method) {
                 case "app.start":
                     UiReady=Get(a,"ready")=="True";
@@ -349,11 +343,7 @@ namespace Workshop
                 case "garage.export":case "garage.project":case "garage.history":case "garage.record":
                     return Exclusive(()=>{
                         string action=method.Substring(7);
-#if TEST_BUILD
-                        var runner=Smoke.Fixture(home);
-#else
                         var runner=Profile.Runner(home);
-#endif
                         Require(!String.IsNullOrEmpty(runner),"请先确认 VISE 目录或启动配置。");
                         if(action=="install"||action=="inspect")Require(complete,"请重新选择车辆包。");
                         bool file=action=="export"||action=="project";

@@ -259,8 +259,6 @@ namespace Workshop {
                 return Find((extraRoots??new string[0]).Concat(common),apps,
                     Environment.GetEnvironmentVariable("XSEMU_RUNNERS_DIR"),ActiveImages(),true);
             }
-            // Separate inputs allow offline fixture tests without enumerating a
-            // player's installations, processes, saves or log contents.
             internal static IEnumerable<Candidate> Find(IEnumerable<string> extraRoots,IEnumerable<string> apps,string xsemu,IEnumerable<string> active,
                 bool inspectRenamed=false) {
                 var folders=apps.Select(Local).Where(p=>p!="").Distinct(Same).ToArray();

@@ -20,12 +20,6 @@ function source(name) {
       .replace(/^function readInput\(input\)\{[\s\S]*?^\}$/m,
         "function readInput(){throw Error('网页制作需要传入本地模型内容。')}");
   }
-  if(name==='./effects.cjs'){
-    // The common shader layouts are already embedded as JSON. Inference
-    // uses separate local samples and does not belong in the editor.
-    code=code.replace(/^async function infer\(file,ids\)\{[\s\S]*?^\}$/m,'')
-      .replace('module.exports={infer,emit,material,types}', 'module.exports={emit,material,types}');
-  }
   if(name==='./rig-layout.cjs'){
     code=code.replace(/^const fs=require\('node:fs'\),path=require\('node:path'\),/m,'const ')
       .replace(/^const \{inflateSync\}=require\('node:zlib'\),\{createHash\}=require\('node:crypto'\);$/m,'')

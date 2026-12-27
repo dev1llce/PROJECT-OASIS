@@ -40,7 +40,7 @@ const cabinSlots={
 // The four material words go together. Choose the modal COMPLETE stock
 // row for each matching key + finish + selector, including its second
 // layer. No correspondence to unverified packed roughness channels is
-// assumed. See tools/check-cabin-finishes.cjs for a reproducible census.
+// assumed.
 const cabinLayers={
   7:[0xba1bc026,0x11ebe399,0x86f572f3,0x5f844fcc],
   9:[0x5015ed7c,0x5f844fcc,0x62eed5e5,0x5f844fcc],

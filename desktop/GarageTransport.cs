@@ -48,8 +48,6 @@ namespace Workshop {
     static uint U(byte[] b,int p){return BitConverter.ToUInt32(b,p);}
     static int W(byte[] b,int p){return BitConverter.ToUInt16(b,p);}
     static ulong Q(byte[] b,int p){return BitConverter.ToUInt64(b,p);}
-    static void Put(byte[] b,int p,uint v){BitConverter.GetBytes(v).CopyTo(b,p);}
-    static void Ptr(byte[] b,int p,ulong v){BitConverter.GetBytes(v).CopyTo(b,p);}
     static byte[] Part(byte[] b,int p,int n){var d=new byte[n];Buffer.BlockCopy(b,p,d,0,n);return d;}
     static int Align(int n){return (n+15)&~15;}
     static uint Big(byte[] b,int p){return (uint)(b[p]<<24|b[p+1]<<16|b[p+2]<<8|b[p+3]);}
@@ -77,20 +75,19 @@ namespace Workshop {
       }
       Need(pos==n&&GarageFile.Hash(data)==digest);return data;
     }
-    // The source pools are immutable. All private rows and their children
-    // point into fresh pools with the same 20-bit block IDs.
     sealed class Table {
-      readonly byte[][] block,delta;
+      readonly byte[][] block;
       internal readonly Dictionary<uint,int> rows=new Dictionary<uint,int>();
-      readonly byte[] input;readonly int hdr,tail,pool,step,refs,root;
+      readonly int pool,step;
       internal Table(byte[] b,int count,int rowPool,int width){
-        input=b;hdr=Align(8+16*count);tail=(int)Big(b,4);pool=rowPool;step=width;root=count;refs=count-1;
+        int hdr=Align(8+16*count),tail=(int)Big(b,4),root=count,refs=count-1;
+        pool=rowPool;step=width;
         Need(Big(b,0)==0x5053494e&&Big(b,b.Length-20)==0x43484b53&&Big(b,b.Length-12)==b.Length&&Big(b,b.Length-8)==Sum(b));
-        block=new byte[count+1][];delta=new byte[count+1][];int next=hdr;
+        block=new byte[count+1][];int next=hdr;
         for(int j=1;j<=count;j++){
           int h=8+(j-1)*16,len=checked((int)U(b,h+4));
           Need(Q(b,h+8)==0xaaaaaaaaaaaaaaaaUL&&len<=tail-next);
-          block[j]=Part(b,next,len);delta[j]=new byte[0];next+=Align(len);
+          block[j]=Part(b,next,len);next+=Align(len);
           if(U(b,h)==7)refs=j;
         }
         Need(next==tail&&block[root].Length==56&&Q(block[root],48)==(ulong)refs);
@@ -109,183 +106,8 @@ namespace Workshop {
         return Part(block[j],pos,n);
       }
       internal byte[] Row(uint tag){Need(rows.ContainsKey(tag));return Part(block[pool],rows[tag],step);}
-      internal ulong Push(int j,byte[] value){
-        int p=delta[j].Length;Need(value.Length>0&&p+value.Length<=4*1024*1024);
-        Array.Resize(ref delta[j],p+value.Length);value.CopyTo(delta[j],p);
-        return Address(j,p);
-      }
-      internal void Append(uint id,byte[] record){
-        Need(id!=0&&!rows.ContainsKey(id)&&record.Length==step&&added.Add(id));
-        Put(record,8,id);
-        Push(refs,BitConverter.GetBytes(Push(pool,record)));
-      }
-      readonly HashSet<uint> added=new HashSet<uint>();
-      internal void CopyList(byte[] row,int at,int dst,int size,Action<byte[]> edit=null){
-        int n=W(row,at+8);Need(n==W(row,at+10));
-        if(n==0){Need(Q(row,at)==0);return;}
-        var value=Slice(row,at,dst,n*size);
-        if(edit!=null)edit(value);
-        Ptr(row,at,Push(dst,value));
-      }
-      internal byte[] Finish(byte[] template){
-        Need(added.Count>0&&delta[refs].Length==8*added.Count&&delta[pool].Length==step*added.Count);
-        delta[root]=new byte[184];
-        Put(delta[root],40,(uint)added.Count);Put(delta[root],44,(uint)added.Count);
-        Ptr(delta[root],48,(ulong)refs);
-        for(int i=0;i<added.Count;i++){
-          Need(Q(delta[refs],i*8)==Address(pool,i*step)&&added.Contains(U(delta[pool],i*step+8)));
-        }
-        return Startup(input,tail,template,delta);
-      }
     }
-    // A loose PSIN with the stock name is merely registered as a new stream.
-    // vehiclecontent's explicit boot list reads RSC8/PRD0 dictionaries. Use
-    // the local hull dictionary for its 184-byte root and embedded metadata
-    // schema. All payload types, enums and namespaces come from the PSIN.
-    const uint Base=0x50000000,DictionaryType=0xd25ffb01;
-    static byte[] Section(byte[] src,ref int next,string kind){
-      Need(System.Text.Encoding.ASCII.GetString(src,next,4)==kind);
-      int n=checked((int)Big(src,next+4));
-      Need(n>=8&&n<=src.Length-next);
-      next+=n;return Part(src,next-n+8,n-8);
-    }
-    static int At(byte[] src,int field,int bytes){
-      int pos=checked((int)(Q(src,field)-Base));
-      Need(pos>=96&&pos<=src.Length-bytes);return pos;
-    }
-    static void Point(byte[] buf,int field,int pos){Ptr(buf,field,Base+(ulong)pos);}
-    static byte[] Startup(byte[] input,int tail,byte[] template,byte[][] blocks){
-      var shapes=Section(input,ref tail,"LSCH");
-      var enums=Section(input,ref tail,"LENM");
-      var names=Section(input,ref tail,"LSNS");
-      Need(Section(input,ref tail,"LGID").Length==0);
-      var header=Section(input,ref tail,"LRSC");
-      int root=blocks.Length-1,ns=W(header,56),ne=W(header,58);
-      Need(header.Length==80&&U(header,0)==0x50524430&&U(header,16)==root&&
-        W(header,60)==root&&U(shapes,0)==0x70a06c31&&W(shapes,30)==2&&U(input,8+16*(root-1))==0x70a06c31);
-      int desc=At(template,40,64);
-      Need(U(template,desc)==0x8cf46649&&U(template,desc+32)==DictionaryType&&
-        W(template,desc+30)==9&&W(template,desc+62)==4&&U(template,desc+56)==184);
-      var types=new List<byte[]>();
-      var members=new List<byte[]>();
-      var widths=new Dictionary<uint,int>();
-      for(int i=0;i<2;i++){
-        int h=desc+i*32,size=16*W(template,h+30);
-        types.Add(Part(template,h,32));members.Add(Part(template,At(template,h+16,size),size));
-      }
-      int cursor=32*ns;
-      for(int i=0;i<ns;i++){
-        int h=i*32,size=16*W(shapes,h+30);
-        if(i==0)Need(Part(shapes,cursor,size).SequenceEqual(members[1].Take(size)));
-        else{
-          types.Add(Part(shapes,h,32));members.Add(Part(shapes,cursor,size));
-          widths.Add(U(shapes,h),checked((int)U(shapes,h+24)));
-        }
-        cursor+=size;
-      }
-      Need(cursor==shapes.Length);
-      int directory=128,schemas=directory+root*16,values=schemas+types.Count*32;
-      int enumAt=values+members.Sum(m=>m.Length),namesAt=enumAt+enums.Length;
-      int start=Align(namesAt+names.Length);
-      for(int j=1;j<root;j++){
-        if(blocks[j].Length!=0)continue;
-        // An optional child pool may be unreferenced. Keep its block ID and
-        // typed stride without exposing any original row through the root.
-        int width=widths[U(input,8+16*(j-1))];
-        Need(width>0&&width<=256);blocks[j]=new byte[width];
-      }
-      int sizeRaw=start+blocks.Skip(1).Sum(b=>Align(b.Length));
-      // Keep all arrays in one virtual run, including very large layouts.
-      int length=sizeRaw<=65536?sizeRaw:checked((sizeRaw+65535)&~65535);
-      var raw=new byte[length];
-      header.CopyTo(raw,16);
-      Point(raw,8,96);raw[104]=1;
-      Point(raw,40,schemas);Point(raw,48,enumAt);Point(raw,56,directory);Point(raw,64,namesAt);
-      BitConverter.GetBytes(checked((ushort)types.Count)).CopyTo(raw,72);Ptr(raw,80,0);
-      for(int i=0;i<types.Count;i++){
-        int h=schemas+32*i;
-        types[i].CopyTo(raw,h);Point(raw,h+16,values);
-        members[i].CopyTo(raw,values);values+=members[i].Length;
-      }
-      Need(values==enumAt);
-      enums.CopyTo(raw,enumAt);cursor=enumAt+24*ne;
-      for(int i=0;i<ne;i++){
-        int h=enumAt+24*i;
-        Point(raw,h+8,cursor);cursor+=checked((int)U(raw,h+16)*16);
-      }
-      Need(cursor==namesAt);names.CopyTo(raw,namesAt);
-      cursor=start;
-      for(int j=1;j<=root;j++){
-        int h=directory+(j-1)*16;
-        Put(raw,h,j==root?DictionaryType:U(input,8+(j-1)*16));
-        Put(raw,h+4,(uint)blocks[j].Length);Point(raw,h+8,cursor);
-        blocks[j].CopyTo(raw,cursor);cursor+=Align(blocks[j].Length);
-      }
-      Need(cursor==sizeRaw);
-      var result=GarageMainDefinition.Pack(raw);
-      var check=Part(result,16,result.Length-16);
-      Need(U(result,8)==length&&W(check,76)==root&&U(check,32)==root&&check[At(check,8,24)+8]==1);
-      for(int j=1;j<=root;j++){
-        int h=At(check,56,root*16)+16*(j-1),len=checked((int)U(check,h+4));
-        Need(Part(check,At(check,h+8,len),len).SequenceEqual(blocks[j]));
-      }
-      return result;
-    }
-    static void Shift(byte[] row,int at,int[] m,int start,int sign){
-      for(int i=0;i<3;i++){
-        var f=BitConverter.ToSingle(row,at+4*i)+m[start+i]*(i==0?sign:1)/1000f;
-        Need(Math.Abs(f)<10);BitConverter.GetBytes(f).CopyTo(row,at+4*i);
-      }
-    }
-    static void Seats(Table layout,Table seat,Table info,byte[] row,string name,int[] m){
-      bool[] touched=new bool[2];
-      layout.CopyList(row,16,7,32,list=>{
-        for(int p=0;p<list.Length;p+=32){
-          layout.CopyList(list,p+8,6,12);
-          if(seat==null)continue;
-          uint bone=U(info.Row(U(list,p)),16);
-          int i=bone==0xd4d2e46a?0:bone==0xa5e7c55c?1:-1;
-          if(i<0||touched[i]||m.Skip(i*3).Take(3).All(x=>x==0))continue;
-          var anim=seat.Row(U(list,p+4));var id=GarageNames.Meta(name+"_seat_"+i);
-          seat.CopyList(anim,152,2,8);seat.CopyList(anim,176,1,8);
-          Shift(anim,48,m,3*i,1);
-          seat.Append(id,anim);Put(list,p+4,id);touched[i]=true;
-        }
-      });
-      for(int i=0;i<2;i++)Need(touched[i]||m.Skip(i*3).Take(3).All(x=>x==0));
-    }
-    static void Entries(Table layout,Table entry,Table info,byte[] row,string name,ulong donor,ulong target,int[] m){
-      bool[] touched=new bool[2];
-      layout.CopyList(row,32,1,24,list=>{
-        for(int p=0;p<list.Length;p+=24){
-          layout.CopyList(list,p+8,3,8);
-          if(m[6]==0)continue;
-          uint door=U(info.Row(U(list,p)),16);
-          int i=door==0x6801c9cc?0:door==0x98303b0f?1:-1;
-          if(i<0||touched[i])continue;
-          var anim=entry.Row(U(list,p+4));var id=GarageNames.Meta(name+"_entry_"+i);
-          Need(Q(anim,144)==0);
-          entry.CopyList(anim,184,1,8);
-          bool inherited=false;
-          if(Q(anim,160)!=0){
-            var owner=entry.Slice(anim,160,6,24);
-            entry.CopyList(owner,8,2,48,values=>{
-              for(int k=0;k<values.Length;k+=48){
-                Need(Q(values,k+40)==0);
-                if(Q(values,k)!=donor)continue;
-                Ptr(values,k,target);Shift(values,k+16,m,7,i==0?-1:1);inherited=true;
-              }
-            });
-            Ptr(anim,160,entry.Push(6,owner));
-          }
-          if(!inherited)Shift(anim,32,m,7,i==0?-1:1);
-          entry.Append(id,anim);Put(list,p+4,id);touched[i]=true;
-        }
-      });
-      Need(m[6]==0||touched.All(x=>x));
-    }
-    // Check both ends of the game's references. Counting a row or reading back
-    // the CAR field alone missed the zero-seat failure on the previous build.
+    // Verify that the native layout has a driver seat reachable through an entry point.
     internal static Dictionary<string,uint> NativeLayouts(string game,GarageCar[] cars){
       var layouts=new Dictionary<string,uint>();
       var path=Path.Combine(game,"packs.rpf");GarageFile.Safe(path);
@@ -333,41 +155,6 @@ namespace Workshop {
     }
     static Table DoorInfo(Stream f){
       return new Table(Read(f,145240064,105256,"671d42437889c6142d75ca72b8e8be2cb417478aaa253ab926443579102f2154",8488,38392),4,1,88);
-    }
-    // Kept only to reproduce 0.9.5 fixtures during offline migration tests.
-    // Never publish these dictionaries or use their keys as a CAR layout.
-    internal static Dictionary<string,byte[]> BuildLegacyFixture(string game,GarageCar[] cars){
-      var result=new Dictionary<string,byte[]>();
-      var active=cars.Where(c=>c.Current.Transport!=null).ToArray();
-      if(active.Length==0)return result;
-      Need(active.Length<=256);
-      var path=Path.Combine(game,"packs.rpf");GarageFile.Safe(path);
-      Table l,a=null,s=null,g=null,e=null;
-      byte[] template;
-      using(var f=File.OpenRead(path)){
-        Need(f.Length==4798213264L);
-        template=GarageMainDefinition.StartupTemplate(f,active[0].Current.Donor??"phoenix");
-        l=Layouts(f);
-        if(active.Any(c=>Files(c.Current.Transport).Contains(SeatFile))){
-          a=SeatAnimations(f);s=SeatInfo(f);
-        }
-        if(active.Any(c=>c.Current.Transport[6]==1)){
-          g=DoorAnimations(f);e=DoorInfo(f);
-        }
-      }
-      foreach(var car in active){
-        var m=car.Current.Transport;Check(m,car.Route=="addon");
-        string donor=car.Current.Donor??"phoenix",prefix="vishva_"+car.Id;
-        var row=l.Row(GarageMainDefinition.Layout(game,donor));
-        Seats(l,a,s,row,prefix,m);
-        Entries(l,g,e,row,prefix,GarageNames.Model(donor),GarageNames.Model(car.Id),m);
-        l.CopyList(row,56,5,8);l.CopyList(row,136,4,8);
-        l.Append(PrivateKey(car).Value,row);
-      }
-      if(a!=null)result.Add(SeatFile,a.Finish(template));
-      if(g!=null)result.Add(EntryFile,g.Finish(template));
-      result.Add(LayoutFile,l.Finish(template));
-      return result;
     }
   }
 }
