@@ -111,16 +111,60 @@ test('the static browser bundle includes and can run atlas corner compaction',()
   assert.equal(context.VW.native3engine.compact(panel()).positions.length/3,4);
 });
 
+function bodyParts(){
+  const parts=[];
+  function addPart(name,color,quads){
+    const positions=[],normals=[],indices=[];
+    for(const [corners,normal] of quads){
+      const n=positions.length/3;
+      positions.push(...corners.flat());
+      for(let i=0;i<corners.length;i++)normals.push(...normal);
+      indices.push(...(corners.length===3?[n,n+1,n+2]:[n,n+1,n+2,n,n+2,n+3]));
+    }
+    parts.push({name,color,positions,normals,indices});
+  }
+  const silver=[.38,.46,.51,1],dark=[.06,.07,.08,1],orange=[.8,.31,.06,1];
+  const a=[-.77,.30,-1.65],b=[.77,.30,-1.65],c=[.77,.30,1.65],d=[-.77,.30,1.65];
+  const lift=([x,y,z])=>[x,y+.47,z];
+  const [A,B,C,D]=[a,b,c,d].map(lift);
+  addPart('Chassis',silver,[[[a,b,c,d],[0,-1,0]],[[A,D,C,B],[0,1,0]],[[a,A,B,b],[0,0,-1]],
+    [[d,c,C,D],[0,0,1]],[[a,d,D,A],[-1,0,0]],[[b,B,C,c],[1,0,0]]]);
+  const p=[[-.57,.83,.54],[-.57,.83,1.48],[.57,.83,1.48],[.57,.83,.54]],center=[0,.83,1.01];
+  addPart('Bonnet',orange,p.map((v,i)=>[[v,p[(i+1)%4],center],[0,1,0]]));
+  addPart('Roof',silver,[[[[-.48,1.32,-.42],[-.48,1.32,.45],[.48,1.32,.45],[.48,1.32,-.42]],[0,1,0]]]);
+  for(const [name,x,z] of [['wheel_lf',.84,1.06],['wheel_rf',-.84,1.06],['wheel_lr',.84,-1.06],['wheel_rr',-.84,-1.06]]){
+    const point=(side,angle)=>[x+side*.11,.32+.32*Math.cos(angle),z+.32*Math.sin(angle)];
+    const quads=[];
+    for(let i=0;i<18;i++){
+      const low=i*Math.PI/9,high=(i+1)*Math.PI/9,mid=(low+high)/2;
+      quads.push([[point(-1,low),point(1,low),point(1,high),point(-1,high)],[0,Math.cos(mid),Math.sin(mid)]]);
+      quads.push([[[x-.11,.32,z],point(-1,high),point(-1,low)],[-1,0,0]]);
+      quads.push([[[x+.11,.32,z],point(1,low),point(1,high)],[1,0,0]]);
+    }
+    addPart(name,dark,quads);
+  }
+  return parts;
+}
+
 function fixture(){
   const M=V.model;
-  const {doc,binary}=M._io.read(V.demo.create('addon'));
-  const g=panel(),blocks=[binary],name='Exterior proof patch';
-  let offset=M._io.align(binary.length);
+  const doc={asset:{version:'2.0'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[{}]};
+  const g=panel(),blocks=[],name='Exterior proof patch',bindings={};
+  let offset=0;
   function accessor(data,type,count,componentType){
     const bufferView=doc.bufferViews.push({buffer:0,byteOffset:offset,byteLength:data.byteLength})-1;
     blocks.push(new Uint8Array(data.buffer));
     offset+=M._io.align(data.byteLength);
     return doc.accessors.push({bufferView,componentType,count,type})-1;
+  }
+  for(const [i,p] of bodyParts().entries()){
+    const attributes={POSITION:accessor(Float32Array.from(p.positions),'VEC3',p.positions.length/3,5126),
+      NORMAL:accessor(Float32Array.from(p.normals),'VEC3',p.normals.length/3,5126)};
+    const indices=accessor(Uint32Array.from(p.indices),'SCALAR',p.indices.length,5125);
+    doc.meshes.push({primitives:[{attributes,indices,material:i}]});
+    doc.materials.push({pbrMetallicRoughness:{baseColorFactor:p.color}});
+    doc.nodes.push({mesh:i,name:p.name});doc.scenes[0].nodes.push(i);
+    bindings['n'+i+'p0']=p.name.startsWith('wheel_')?p.name:'chassis';
   }
   const position=new Float32Array(g.positions.length);
   for(let i=0;i<position.length;i+=3)position.set([g.positions[i]*.3,1.15,g.positions[i+1]*.3-.15],i);
@@ -130,13 +174,14 @@ function fixture(){
     NORMAL:accessor(Float32Array.from({length:18},(_,i)=>Number(i%3===1)),'VEC3',6,5126),
     TEXCOORD_0:accessor(g.badgeUV,'VEC2',6,5126)},
     indices:accessor(g.indices,'SCALAR',6,5125),material,extras:{vwRole:'车身'}}]})-1;
-  doc.nodes[0].children.push(doc.nodes.push({name,mesh})-1);
+  bindings['n'+doc.nodes.length+'p0']='chassis';
+  doc.scenes[0].nodes.push(doc.nodes.push({name,mesh})-1);
   doc.buffers[0].byteLength=offset;
-  return {bytes:M._io.write(doc,blocks),name};
+  return {bytes:M._io.write(doc,blocks),name,bindings};
 }
 
 test('the normal native3 build reclaims original atlas corners before writing tiers',async()=>{
-  const {bytes,name}=fixture(),ordinary=D.compactAtlasCorners;
+  const {bytes,name,bindings}=fixture(),ordinary=D.compactAtlasCorners;
   const gains=[];
   try{
     D.compactAtlasCorners=(sections,refitted)=>{
@@ -148,7 +193,7 @@ test('the normal native3 build reclaims original atlas corners before writing ti
       return result;
     };
     const {summary,files}=await require('./assemble.cjs').build({bytes},
-      {id:'qa_atlas_roundtrip',front:'+Z',appearance:'source',paintMode:'source',tires:'native'});
+      {id:'qa_atlas_roundtrip',front:'+Z',cabin:'coupe',bindings,appearance:'source',paintMode:'source',tires:'native'});
     assert(gains.length>0);
     assert(gains.every(([before,after])=>before===6&&after===4));
     assert.equal(summary.installable,false);
